@@ -1068,6 +1068,11 @@ export function MembersCrmView() {
                         <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
                           {m.code} • {m.phone}
                         </p>
+                        {m.biometrics && (
+                          <p className="mt-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                            ⌚ {m.biometrics.sleepHours}h {isAr ? 'نوم' : 'sleep'} • 💧 {m.biometrics.waterMl}ml • 🎯 {m.biometrics.weightKg}→{m.biometrics.targetWeightKg}kg
+                          </p>
+                        )}
                       </div>
                     </div>
                   </td>

@@ -244,30 +244,28 @@ export function PublicCoachingStorefrontView({
               </span>
             </motion.div>
 
-            <h1 className="text-3xl font-black leading-[1.2] tracking-tight text-slate-950 sm:text-5xl lg:text-[3.25rem] dark:text-white">
+            <h1 className="text-3xl font-black leading-[1.2] tracking-tight text-slate-950 sm:text-5xl dark:text-white">
               {isAr ? (
                 <>
-                  أدِر ناديك الرياضي باحترافية كاملة —{' '}
+                  منظومة ذكية لإدارة ناديك —{' '}
                   <span className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-500 bg-clip-text text-transparent dark:from-amber-300 dark:via-amber-400 dark:to-orange-400">
-                    اشتراكات، بوابات QR، كاشير
-                  </span>{' '}
-                  وتطبيق متدربين باسم جيمك!
+                    بوابات QR، كاشير، كاميرا AI، وساعات ذكية
+                  </span>
                 </>
               ) : (
                 <>
-                  Run Your Gym Like an Enterprise —{' '}
+                  Smart Cloud OS for Your Gym —{' '}
                   <span className="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-500 bg-clip-text text-transparent dark:from-amber-300 dark:via-amber-400 dark:to-orange-400">
-                    QR Gates, Cashier POS, CRM
-                  </span>{' '}
-                  &amp; Branded Member App!
+                    QR Gates, POS, AI Meal Vision &amp; Wearables
+                  </span>
                 </>
               )}
             </h1>
 
-            <p className="max-w-2xl text-sm font-normal leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+            <p className="max-w-xl text-sm font-medium leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
               {isAr
-                ? 'منظومة سحابية متكاملة تجمع بين إدارة المتدربين، بوابات دخول بـ QR مشفر يمنع مشاركة الصور، تحصيل إنستاباي وفودافون كاش وكاش بضريبة 14%، نقطة بيع المكملات POS، وكوتش ذكاء اصطناعي — مع عزل تام 100% لبيانات كل نادٍ.'
-                : 'One unified cloud OS for member management, rotating HMAC-SHA256 QR turnstiles, Egyptian cashier & supplement POS, trainer commissions, and AI coaching — with strict multi-tenant PostgreSQL RLS isolation.'}
+                ? 'أدِر اشتراكات وفواتير ناديك في ثوانٍ، وامنح متدربيك تطبيقاً باسم جيمك يربط ساعتهم الذكية ويحلل وجباتهم بالكاميرا.'
+                : 'Manage memberships & billing in seconds, and give trainees a branded app with wearable sync & AI meal photo analysis.'}
             </p>
 
             {/* Primary SaaS Conversion CTAs */}
@@ -420,116 +418,67 @@ export function PublicCoachingStorefrontView({
         </div>
       </motion.section>
 
-      {/* 1.2 BEFORE VS AFTER TITANFIT — WHY GYM OWNERS SWITCH */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-3xl border border-rose-200/80 bg-rose-50/50 p-6 sm:p-8 dark:border-rose-500/20 dark:bg-rose-950/15">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-3 py-1 text-[11px] font-black text-rose-700 dark:text-rose-300">
-            <span>❌ {isAr ? 'قبل TitanFit (الإدارة التقليدية)' : 'Before TitanFit (Manual Chaos)'}</span>
-          </span>
-          <h3 className="mt-3 text-lg font-black text-slate-900 dark:text-white">
-            {isAr ? 'مشاكل تسرّب الإيرادات والفوضى اليومية' : 'Revenue Leaks & Daily Operational Chaos'}
-          </h3>
-          <ul className="mt-4 space-y-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <li className="flex items-start gap-2">
-              <span className="text-rose-500 font-black">•</span>
-              <span>{isAr ? 'تداخل مواعيد انتهاء الاشتراكات وعدم معرفة المتدربين المتغيبين.' : 'Missed subscription expirations and zero churn visibility.'}</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-rose-500 font-black">•</span>
-              <span>{isAr ? 'تصوير كروت الدخول أو إرسال QR ثابت بين الأصدقاء لدخول الجيم مجاناً.' : 'Static membership cards shared via screenshots among non-members.'}</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-rose-500 font-black">•</span>
-              <span>{isAr ? 'تضارب حسابات الكاشير، عمولات المدربين، ومخزون المكملات الغذائية.' : 'Cashier mismatches, manual trainer commissions, and lost supplement stock.'}</span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="rounded-3xl border border-emerald-200/80 bg-emerald-50/50 p-6 sm:p-8 dark:border-emerald-500/25 dark:bg-emerald-950/15">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-black text-emerald-700 dark:text-emerald-300">
-            <span>✅ {isAr ? 'مع منظومة TitanFit OS' : 'With TitanFit Cloud OS'}</span>
-          </span>
-          <h3 className="mt-3 text-lg font-black text-slate-900 dark:text-white">
-            {isAr ? 'تحكم كامل، أمان بنكي، وتجربة فاخرة لمتدربيك' : 'Total Control, Bank-Grade Isolation & Luxury Member Experience'}
-          </h3>
-          <ul className="mt-4 space-y-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>{isAr ? 'بوابة QR مشفرة تتغير كل 30 ثانية وتمنع مشاركة الصور نهائياً.' : 'Rotating 30s HMAC-SHA256 QR pass stops screenshot sharing cold.'}</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>{isAr ? 'كاشير رسمي شامل ضريبة 14%، جرد لحظي لـ POS المكملات، وحساب عمولات المدربين تلقائياً.' : '14% VAT cashier, real-time POS supplement stock deduction & automated commissions.'}</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>{isAr ? 'تطبيق متدربين (PWA) باسم وشعار ناديك مع تمارين 3D، جدول دايت، وكوتش AI.' : 'White-label Member PWA with 3D workouts, diet plans, and AI Coach.'}</span>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      {/* 1.4 6-PILLAR SAAS FEATURE GRID */}
-      <section className="space-y-6">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
+      {/* 2. CONCISE 6-PILLAR SAAS FEATURE GRID */}
+      <section className="space-y-5">
+        <div className="text-center max-w-xl mx-auto space-y-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-black text-amber-800 dark:text-amber-300">
             <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-            <span>{isAr ? 'منظومة واحدة تغنيك عن 5 برامج منفصلة' : '6 CORE MODULES IN ONE UNIFIED SYSTEM'}</span>
+            <span>{isAr ? 'مميزات المنصة باختصار' : 'CORE PLATFORM MODULES'}</span>
           </span>
           <h2 className="text-2xl font-black text-slate-950 sm:text-3xl dark:text-white">
-            {isAr ? 'كل أدوات إدارة الجيم والبيع وتدريب الأعضاء في لوحة واحدة' : 'Everything Your Gym Needs to Scale & Retain Members'}
+            {isAr ? 'كل ما يحتاجه جيمك ومتدربوك في مكان واحد' : 'Everything Your Gym & Members Need'}
           </h2>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
             {
-              icon: QrCode,
-              color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-              titleAr: 'بوابات الدخول بالـ QR الدوار',
-              titleEn: 'Rotating HMAC QR Gates',
-              descAr: 'كود مشفر يتجدد كل 30 ثانية عبر الهاتف مع تحقق لحظي من صلاحية الاشتراك وعدد الحصص.',
-              descEn: 'Cryptographic 30-second rotating pass with live membership & freeze validation.',
+              icon: Bot,
+              color: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
+              titleAr: '📸 تصوير وتحليل الأكل بالـ AI',
+              titleEn: '📸 AI Meal Photo Analyzer',
+              descAr: 'يصوّر المتدرب أي وجبة ليحسب الـ AI السعرات والكارب والبروتين وينصحه حسب وزنه وهدفه.',
+              descEn: 'Snap any meal for instant calorie & macro breakdown tailored to the member profile.',
             },
             {
-              icon: Users,
-              color: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-              titleAr: 'CRM المتدربين والملف الطبي والفروع',
-              titleEn: 'Member CRM & Multi-Branch',
-              descAr: 'تسجيل الأعضاء بالـ QR، تجميد الاشتراكات، سجل الإصابات، وعزل بيانات كل فرع وجيم.',
-              descEn: 'Member onboarding, freeze tracking, medical notes, and strict RLS tenant isolation.',
+              icon: HeartPulse,
+              color: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+              titleAr: '⌚ ربط الساعات والخواتم الذكية',
+              titleEn: '⌚ Smartwatch & Ring Auto-Sync',
+              descAr: 'بروفايل حيوي لكل متدرب يربط النوم، شرب المياه، نبض القلب، والخطوات تلقائياً.',
+              descEn: 'Auto-syncs sleep hours, hydration, heart rate & steps into each trainee profile.',
+            },
+            {
+              icon: QrCode,
+              color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+              titleAr: 'بوابات دخول QR مشفرة (30 ثانية)',
+              titleEn: '30s Rotating HMAC QR Gates',
+              descAr: 'كود دخول دوار يمنع مشاركة الصور مع فحص فوري لصلاحية الاشتراك.',
+              descEn: 'Anti-screenshot rotating pass with instant membership status check.',
             },
             {
               icon: CreditCard,
               color: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
-              titleAr: 'الكاشير ونقطة بيع المكملات (POS)',
+              titleAr: 'الكاشير المصري وبار المكملات (POS)',
               titleEn: 'Cashier & Supplement POS',
-              descAr: 'تحصيل كاش، إنستاباي، فودافون كاش، وفوري مع إصدار فواتير بضريبة 14% وخصم فوري من المخزون.',
-              descEn: 'Accept Cash, InstaPay, Vodafone Cash & Fawry with 14% VAT invoices and live stock deduction.',
+              descAr: 'تحصيل كاش وإنستاباي وفودافون كاش بفواتير ضريبية وخصم لحظي من المخزون.',
+              descEn: 'InstaPay, Vodafone Cash & Cash billing with live POS stock deduction.',
             },
             {
-              icon: Bot,
-              color: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
-              titleAr: 'كوتش وأخصائي تغذية بالذكاء الاصطناعي',
-              titleEn: 'Pro AI Coach & CRM Assistant',
-              descAr: 'حساب Mifflin-St Jeor بالجرامات، بدائل إصابات المفاصل، ومساعد ذكي لبيانات الجيم للمالك.',
-              descEn: 'Gram-accurate nutrition plans, joint-safe swaps, and live CRM lookup for owners.',
+              icon: Users,
+              color: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+              titleAr: 'إدارة الأعضاء والمدربين والفروع',
+              titleEn: 'CRM, Trainers & Multi-Branch',
+              descAr: 'تسجيل الأعضاء، التجميد، الحصص الجماعية، وحساب عمولات الكباتن مع عزل تام للبيانات.',
+              descEn: 'Memberships, freezes, classes & automated trainer commissions with RLS isolation.',
             },
             {
               icon: Smartphone,
-              color: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-              titleAr: 'تطبيق المتدرب (White-Label PWA)',
-              titleEn: 'Branded Member PWA App',
-              descAr: 'يعمل على أي موبايل بدون متجر تطبيقات: تمارين 3D تفاعلية، دايت، مياه، ونقاط XP.',
-              descEn: 'Instant mobile web app with 3D animated workouts, macros, water tracker & XP leaderboard.',
-            },
-            {
-              icon: BarChart3,
               color: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
-              titleAr: 'المدربون والعمولات والتقارير المالية',
-              titleEn: 'Trainer Commissions & BI Reports',
-              descAr: 'تتبع نسب المدربين، الحصص الجماعية، مصاريف الجيم، وتصدير تقارير CSV وPDF بضغطة زر.',
-              descEn: 'Automated PT commissions, class waitlists, expense tracking, and 1-click CSV/PDF exports.',
+              titleAr: 'تطبيق المتدرب باسم وشعار ناديك',
+              titleEn: 'White-Label Member PWA',
+              descAr: 'يعمل فوراً من الموبايل بتمارين 3D تفاعلية، جدول دايت، وشات مباشر مع الكوتش.',
+              descEn: 'Instant branded mobile web app with 3D workouts, meal plans & coach chat.',
             },
           ].map((feat) => {
             const Icon = feat.icon;
@@ -541,10 +490,10 @@ export function PublicCoachingStorefrontView({
                 <div className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${feat.color}`}>
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mt-3.5 text-sm font-black text-slate-900 dark:text-white">
+                <h3 className="mt-3 text-sm font-black text-slate-900 dark:text-white">
                   {isAr ? feat.titleAr : feat.titleEn}
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {isAr ? feat.descAr : feat.descEn}
                 </p>
               </div>
@@ -553,459 +502,10 @@ export function PublicCoachingStorefrontView({
         </div>
       </section>
 
-      {/* 1.5 MODERN ANIMATED FITNESS, NUTRITION & AI BIOMECHANICS SHOWCASE */}
-      <section
-        data-testid="animated-fitness-nutrition-showcase"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        {[
-          {
-            icon: Dumbbell,
-            accent: 'from-amber-500/20 to-amber-600/5 border-amber-500/30',
-            iconBg: 'bg-amber-500 text-slate-950',
-            tagAr: 'محاكاة حركية 3D',
-            tagEn: '3D Biomechanics',
-            titleAr: 'تمارين مشروحة بالعضلات المستهدفة',
-            titleEn: 'Anatomical Muscle Vector Workouts',
-            descAr: 'شاهد زاوية المفصل (ROM) ونبض تفعيل الألياف العضلية (EMG) وإيقاع العدات 3-1-1.',
-            descEn: 'Live joint ROM angles, EMG muscle fiber activation pulse, and 3-1-1 rep tempo.',
-          },
-          {
-            icon: Utensils,
-            accent: 'from-emerald-500/20 to-emerald-600/5 border-emerald-500/30',
-            iconBg: 'bg-emerald-600 text-white',
-            tagAr: 'معادلة 4P + 4C + 9F',
-            tagEn: 'Exact Macro Math',
-            titleAr: 'تغذية رياضية ووصفات محسوبة',
-            titleEn: 'Precision Sports Nutrition & Meals',
-            descAr: 'وجبات مشبعة من البيت المصري محسوبة الجرامات والسعرات للتنشيف أو الضخامة.',
-            descEn: 'Satiating meals with verified protein, carbs, and healthy fats for cutting or bulking.',
-          },
-          {
-            icon: Sparkles,
-            accent: 'from-sky-500/20 to-sky-600/5 border-sky-500/30',
-            iconBg: 'bg-sky-500 text-slate-950',
-            tagAr: 'AI Gym & Nutritionist',
-            tagEn: 'Smart AI Coach',
-            titleAr: 'مدرب ذكي وأخصائي تغذية فوري',
-            titleEn: '24/7 AI Trainer & Nutritionist',
-            descAr: 'اسأل المساعد الذكي عن أي تمرين أو دايت أو بديل غذائي وسيرد عليك بخطة مفصلة.',
-            descEn: 'Ask our AI coach about workout splits, macros, or food swaps anytime.',
-          },
-          {
-            icon: HeartPulse,
-            accent: 'from-rose-500/20 to-rose-600/5 border-rose-500/30',
-            iconBg: 'bg-rose-600 text-white',
-            tagAr: 'خطة ٧ أيام + متابعة',
-            tagEn: '7-Day Self Tracker',
-            titleAr: 'جدول أسبوعي ومسجل تقدم ذاتي',
-            titleEn: 'Weekly Split & Personal Progress Log',
-            descAr: 'سجّل وزنك، أكواب المياه، التزامك بالدايت، وأرقامك القياسية (1RM) يومياً.',
-            descEn: 'Log body weight, daily hydration, meal adherence, and Epley 1RM PRs.',
-          },
-        ].map((card, idx) => {
-          const Icon = card.icon;
-          return (
-            <motion.div
-              key={card.titleEn}
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              whileHover={{ y: -5, scale: 1.01 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.35, delay: idx * 0.08 }}
-              className={`group relative overflow-hidden rounded-3xl border bg-gradient-to-br ${card.accent} bg-white p-5 shadow-sm transition dark:bg-slate-900`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${card.iconBg} shadow-md transition group-hover:scale-110`}>
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span className="rounded-full bg-slate-900/5 px-2.5 py-1 text-[10px] font-black text-slate-700 dark:bg-white/10 dark:text-slate-200">
-                  {isAr ? card.tagAr : card.tagEn}
-                </span>
-              </div>
-              <h3 className="mt-4 text-sm font-black text-slate-950 dark:text-white">
-                {isAr ? card.titleAr : card.titleEn}
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                {isAr ? card.descAr : card.descEn}
-              </p>
-            </motion.div>
-          );
-        })}
-      </section>
-
-      {/* 2. FREE WORKOUT & DIET TRIAL CALLOUT BANNER FOR NEW VISITORS */}
-      {onOpenFreeTrialHub && (
-        <motion.section
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="relative overflow-hidden rounded-3xl border-2 border-amber-500/30 bg-gradient-to-br from-slate-950 via-[#0F172A] to-slate-950 p-6 sm:p-10 text-white shadow-2xl"
-        >
-          {/* Animated Ambient Glow & Light Shimmer */}
-          <div className="pointer-events-none absolute -top-24 start-1/3 h-64 w-64 rounded-full bg-amber-500/20 blur-3xl animate-ambient-float" />
-          <div className="pointer-events-none absolute -bottom-24 end-10 h-64 w-64 rounded-full bg-emerald-500/15 blur-3xl animate-ambient-pulse" />
-
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
-            <div className="flex items-start gap-4 max-w-2xl">
-              <motion.div
-                whileHover={{ scale: 1.08, rotate: 5 }}
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/25"
-              >
-                <Video className="h-7 w-7" />
-              </motion.div>
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-0.5 text-[11px] font-black text-amber-300 backdrop-blur-xs">
-                  <Sparkles className="h-3 w-3 text-amber-400" />
-                  <span>{isAr ? 'تجربة مجانية لزوار الموقع' : 'FREE ACCESS FOR VISITORS'}</span>
-                </div>
-                <h2 className="text-xl font-black text-white sm:text-2xl lg:text-3xl tracking-tight">
-                  {isAr
-                    ? 'داخل تجرب الأول؟ افتح مكتبة التمارين بالفيديو والأنظمة الغذائية المجانية!'
-                    : 'Want to Try First? Open Our Free Video Workouts & Meal Plans Hub!'}
-                </h2>
-                <p className="text-xs text-slate-300 sm:text-sm leading-relaxed">
-                  {isAr
-                    ? 'شاهد فيديوهات التمارين مع إرشادات الأداء الحركي السليم، شغل تايمر التمرين التفاعلي، وحمل ٣ أنظمة غذائية كاملة بالجرامات والبدائل الاقتصادية مجاناً.'
-                    : 'Watch HD exercise demos with proper form cues, use our interactive set & rest timer, and grab 3 complete meal plans for free.'}
-                </p>
-              </div>
-            </div>
-
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={onOpenFreeTrialHub}
-              className="relative group overflow-hidden inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 px-8 py-4 text-sm font-black text-slate-950 shadow-xl shadow-amber-500/20 transition hover:shadow-amber-500/35"
-            >
-              <span className="relative z-10 flex items-center gap-2">
-                <Play className="h-4 w-4 fill-slate-950" />
-                <span>
-                  {isAr
-                    ? 'افتح التمارين والأنظمة المجانية الآن ←'
-                    : 'Open Free Workouts & Diets Now →'}
-                </span>
-              </span>
-              <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent group-hover:translate-x-full transition-transform duration-1000 ease-out" />
-            </motion.button>
-          </div>
-        </motion.section>
-      )}
-
-      {/* 3. HOW IT WORKS IN 4 STEPS — "إنت مش لوحدك" */}
-      <section className="space-y-8 relative">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-black text-amber-800 dark:text-amber-300">
-            <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-            <span>{isAr ? 'رحلتك معانا خطوة بخطوة' : 'HOW YOUR TRANSFORMATION WORKS'}</span>
-          </div>
-          <h2 className="text-2xl font-black text-slate-900 sm:text-4xl dark:text-white">
-            {isAr
-              ? 'ابدأ رحلة تغيير جسمك وحياتك في ٤ خطوات بسيطة'
-              : 'Start in 4 Simple Steps — You Are Never Alone'}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              step: '01',
-              titleAr: '١. اختر الباقة (قريباً / نسخة تجريبية)',
-              titleEn: '1. Select Package (Coming Soon / Demo)',
-              descAr:
-                'استعرض الباقات المناسبة لهدفك؛ بوابات الدفع الإلكتروني (إنستاباي، فودافون كاش، فوري، والبطاقة البنكية) قريباً — المنصة حالياً في وضع النسخة التجريبية.',
-              descEn:
-                'Browse coaching packages; digital payment gateways (InstaPay, Fawry, Vodafone Cash, and Card) are coming soon — currently in demo preview.',
-              icon: CreditCard,
-              color: 'text-amber-600 bg-amber-500/10 border-amber-300/30 dark:text-amber-400',
-              gradient: 'from-amber-500/20 to-transparent',
-            },
-            {
-              step: '02',
-              titleAr: '٢. نمط حياتك ومستواك الرياضي',
-              titleEn: '2. Lifestyle & Activity Profile',
-              descAr:
-                'بنتعرف على تفاصيل يومك، الأكل اللي بتحبه، ومستوى نشاطك الحالي عشان نفصل البرنامج التدريبي والغذائي المناسب لك.',
-              descEn:
-                'We review your daily routine, food preferences, and current fitness level to tailor your plan.',
-              icon: HeartPulse,
-              color: 'text-emerald-600 bg-emerald-500/10 border-emerald-300/30 dark:text-emerald-400',
-              gradient: 'from-emerald-500/20 to-transparent',
-            },
-            {
-              step: '03',
-              titleAr: '٣. الجزء السحري (البرنامج المفصل)',
-              titleEn: '3. The Custom Blueprint',
-              descAr:
-                'تستلم على التطبيق خطتك الغذائية بالوصفات المصورة وبرنامجك التدريبي المشروح بالفيديو والرسوم التوضيحية.',
-              descEn:
-                'Receive your custom meal plan, illustrated recipes, and step-by-step video & animated workouts.',
-              icon: Sparkles,
-              color: 'text-sky-600 bg-sky-500/10 border-sky-300/30 dark:text-sky-400',
-              gradient: 'from-sky-500/20 to-transparent',
-            },
-            {
-              step: '04',
-              titleAr: '٤. المتابعة: إنت مش لوحدك!',
-              titleEn: '4. Daily Coaching & Check-Ins',
-              descAr:
-                'متابعة دورية على الواتساب والتطبيق، ومراجعة لأدائك التدريبي بالفيديو وتشجيع مستمر على الالتزام لحد ما توصل لهدفك.',
-              descEn:
-                'Regular WhatsApp check-ins, exercise form feedback, and ongoing accountability until you reach your goal.',
-              icon: MessageCircle,
-              color: 'text-purple-600 bg-purple-500/10 border-purple-300/30 dark:text-purple-400',
-              gradient: 'from-purple-500/20 to-transparent',
-            },
-          ].map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <motion.div
-                key={item.step}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: idx * 0.08 }}
-                whileHover={{ y: -8, scale: 1.02 }}
-                className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/85 p-6 shadow-sm backdrop-blur-md transition-all duration-300 hover:border-amber-400/50 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900/80"
-              >
-                {/* Subtle top glow highlight on hover */}
-                <div className={`pointer-events-none absolute -top-12 start-1/2 -translate-x-1/2 h-24 w-32 rounded-full bg-gradient-to-b ${item.gradient} blur-xl opacity-0 transition-opacity duration-300 group-hover:opacity-100`} />
-
-                <div className="relative z-10 flex items-center justify-between">
-                  <div className={`rounded-xl border p-3 ${item.color}`}>
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <span className="font-mono text-3xl font-black bg-gradient-to-br from-amber-400 via-amber-500 to-amber-700 bg-clip-text text-transparent opacity-70 group-hover:opacity-100 transition-opacity">
-                    {item.step}
-                  </span>
-                </div>
-                <h3 className="relative z-10 mt-4 text-base font-extrabold text-slate-900 dark:text-white">
-                  {isAr ? item.titleAr : item.titleEn}
-                </h3>
-                <p className="relative z-10 mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  {isAr ? item.descAr : item.descEn}
-                </p>
-              </motion.div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 4. ILLUSTRATIVE TRANSFORMATION EXAMPLE */}
-      <section id="transformations-section" className="scroll-mt-24 space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-600">
-              {isAr ? 'مثال توضيحي لنتيجة ممكنة' : 'ILLUSTRATIVE EXAMPLE OF POSSIBLE RESULT'}
-            </span>
-            <h2 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">
-              {isAr
-                ? 'مثال توضيحي لنتيجة ممكنة بالالتزام بالخطة الغذائية والتدريبية'
-                : 'Illustrative Example of a Possible Result with Consistent Training & Nutrition'}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => document.getElementById('free-calorie-calculator')?.scrollIntoView({ behavior: 'smooth' })}
-            className="text-xs font-extrabold text-amber-800 dark:text-amber-400 hover:underline"
-          >
-            {isAr ? 'ابدأ قصتك بحساب سعراتك ←' : 'Start your story — calculate your calories →'}
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 max-w-xl">
-          {TRANSFORMATION_STORIES.map((story, idx) => (
-            <motion.div
-              key={story.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: idx * 0.1 }}
-              whileHover={{ y: -6 }}
-              className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg"
-            >
-              <div>
-                <div className="relative h-52 w-full overflow-hidden bg-gradient-to-br from-slate-900 via-slate-850 to-slate-950 p-5 flex flex-col justify-end">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.2),transparent_70%)]" />
-                  <div className="absolute top-3 end-3 flex h-11 w-11 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
-                    <Trophy className="h-5 w-5 text-amber-400" />
-                  </div>
-                  <span className="relative z-10 w-fit rounded-full bg-emerald-700 px-3 py-1 text-[11px] font-extrabold text-white shadow">
-                    {isAr ? story.badgeAr : story.badgeEn}
-                  </span>
-                  <div className="relative z-10 mt-2 flex items-center justify-between text-white">
-                    <span className="rounded-lg bg-black/40 px-2.5 py-1 font-mono text-[11px] font-extrabold text-amber-300 border border-amber-500/20">
-                      {isAr ? 'مثال توضيحي لرحلة تحوّل' : 'Illustrative Transformation'}
-                    </span>
-                    <span className="rounded-lg bg-white/95 px-2.5 py-1 font-mono text-[11px] font-extrabold text-slate-900">
-                      {isAr ? story.durationAr : story.durationEn}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-6">
-                  <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-center dark:border-slate-800 dark:bg-slate-950">
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400">
-                        {isAr ? 'الوزن السابق' : 'Before'}
-                      </span>
-                      <p className="font-mono text-base font-black text-rose-600">
-                        {story.weightBeforeKg} kg
-                      </p>
-                    </div>
-                    <div className="border-x border-slate-200 dark:border-slate-800">
-                      <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-400">
-                        {isAr ? 'الوزن الحالي' : 'After'}
-                      </span>
-                      <p className="font-mono text-base font-black text-emerald-700 dark:text-emerald-400">
-                        {story.weightAfterKg} kg
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400">
-                        {isAr ? 'نسبة الدهون' : 'Body Fat'}
-                      </span>
-                      <p className="font-mono text-xs font-extrabold text-amber-800 dark:text-amber-400">
-                        {story.bodyFatBefore} ← {story.bodyFatAfter}
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="mt-4 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                    “{isAr ? story.quoteAr : story.quoteEn}”
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-t border-slate-100 bg-slate-50/50 px-6 py-4">
-                <p className="text-sm font-extrabold text-slate-900">
-                  {isAr ? story.nameAr : story.nameEn}
-                  {story.age != null ? ` (${story.age} ${isAr ? 'سنة' : 'yrs'})` : ''}
-                </p>
-                <p className="text-[11px] font-semibold text-slate-500">
-                  {isAr ? story.roleAr : story.roleEn}
-                </p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* 6. CALORIE CALCULATOR + RECIPES BUILT ON THE USER'S CALORIES */}
+      {/* 3. INTERACTIVE CALORIE CALCULATOR PREVIEW */}
       <CalorieAndMealPlanner onOpenFreeTrialHub={onOpenFreeTrialHub} />
 
-      {/* 7. MYTH VS SCIENCE Q&A */}
-      <div className="grid grid-cols-1 gap-8">
-        {/* "الحقيقة أو الدايت؟" Interactive Accordion */}
-        <div className="mx-auto w-full max-w-3xl space-y-4">
-          <div>
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-400">
-              {isAr ? 'الحقيقة العلمية بدون خرافات' : 'SCIENCE VS. DIET MYTHS'}
-            </span>
-            <h3 className="mt-1 text-xl font-black text-slate-900">
-              {isAr
-                ? 'الحقيقة أو الدايت؟ إجابات علمية على أشهر مخاوفك'
-                : 'Truth or Diet Myth? Scientific Answers'}
-            </h3>
-          </div>
-
-          <div className="space-y-2.5">
-            {MYTH_FAQS.map((faq, idx) => {
-              const isOpen = openFaqIdx === idx;
-              return (
-                <div
-                  key={faq.qEn}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between px-5 py-4 text-start text-xs font-extrabold text-slate-900 sm:text-sm"
-                  >
-                    <span>{isAr ? faq.qAr : faq.qEn}</span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400 transition-transform ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.22 }}
-                        className="border-t border-slate-100 bg-slate-50/70 px-5 py-3.5 text-xs leading-relaxed text-slate-600"
-                      >
-                        {isAr ? faq.aAr : faq.aEn}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* 8. FREE E-BOOK LEAD MAGNET + SAAS WHITE-LABEL CALLOUT FOR GYM OWNERS/COACHES */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Free E-Book Lead Magnet with Real Download & Interactive Reader */}
-        <motion.div
-          whileHover={{ y: -4 }}
-          transition={{ duration: 0.25 }}
-          className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900 sm:p-8"
-        >
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 text-xs font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200">
-              <BookOpen className="h-3.5 w-3.5 text-amber-500" />
-              {isAr ? 'هدية مجانية للزوار' : 'FREE TRAINING E-BOOK'}
-            </span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              {isAr ? 'تحميل فوري مباشر' : 'Instant Direct Download'}
-            </span>
-          </div>
-
-          <h3 className="mt-3 text-xl font-black text-slate-900 dark:text-white sm:text-2xl">
-            {isAr
-              ? 'حمل مجاناً كتاب "الدليل الشامل لاحتراف التمرين بدون إصابات"'
-              : 'Download "The Complete Injury-Free Hypertrophy Guide" For Free'}
-          </h3>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
-            {isAr
-              ? 'دليل عملي استرشادي يشمل المبادئ الحركية لحماية المفاصل، جدول تمارين Push/Pull/Legs، حساب الماكروز، والبدائل الاقتصادية المصرية.'
-              : 'Practical reference guide covering joint-friendly exercise form, PPL workout splits, macro calculations, and smart budget food swaps.'}
-          </p>
-
-          <form onSubmit={handleSendEbook} className="mt-5 space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                type="email"
-                required
-                value={ebookEmail}
-                onChange={(e) => setEbookEmail(e.target.value)}
-                placeholder={isAr ? 'أدخل بريدك الإلكتروني لاستلام الكتاب...' : 'Enter your email for instant access...'}
-                className="flex-1 rounded-2xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-xs font-bold text-slate-900 shadow-2xs focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white"
-              />
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 py-3 text-xs font-black text-white shadow-xs transition hover:bg-slate-850 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
-              >
-                <Download className="h-4 w-4" />
-                {ebookBusy
-                  ? isAr ? 'جاري تجهيز الملف...' : 'Preparing file...'
-                  : isAr ? 'تحميل واستلام الكتاب الآن' : 'Download Free E-Book'}
-              </button>
-            </div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-              <span>{isAr ? 'يبدأ تنزيل الكتاب فوراً على جهازك بصيغة PDF عربي من اليمين إلى اليسار.' : 'The Arabic RTL PDF starts downloading to your device immediately.'}</span>
-            </div>
-          </form>
-        </motion.div>
-
+      <div>
         {/* B2B SaaS Direct Sales & Onboarding Callout */}
         <motion.div
           whileHover={{ y: -4 }}

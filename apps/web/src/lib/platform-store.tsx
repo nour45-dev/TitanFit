@@ -54,6 +54,77 @@ export interface BranchItem {
   workingHours: string;
 }
 
+export type WearableDeviceType =
+  | 'NONE'
+  | 'APPLE_WATCH'
+  | 'GALAXY_WATCH'
+  | 'WHOOP_4'
+  | 'OURA_RING'
+  | 'GARMIN'
+  | 'XIAOMI_BAND';
+
+export type TraineeFitnessGoal = 'CUT' | 'BULK' | 'RECOMP' | 'MAINTAIN';
+
+export interface ScannedMealLogItem {
+  id: string;
+  timestamp: string;
+  dishNameAr: string;
+  dishNameEn: string;
+  portionGrams: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatsG: number;
+  fiberG: number;
+  verdictAr: string;
+}
+
+export interface TraineeBiometricProfile {
+  age: number;
+  weightKg: number;
+  targetWeightKg: number;
+  heightCm: number;
+  activityLevel: 'SEDENTARY' | 'MODERATE' | 'ACTIVE' | 'ATHLETE';
+  goal: TraineeFitnessGoal;
+  dietaryNotes: string;
+  wearableDevice: WearableDeviceType;
+  wearableAutoSync: boolean;
+  lastSyncedAt: string;
+  sleepHours: number;
+  deepSleepHours: number;
+  sleepScorePct: number;
+  waterMl: number;
+  waterTargetMl: number;
+  stepsToday: number;
+  restingHeartRateBpm: number;
+  activeCaloriesBurned: number;
+  recoveryScorePct: number;
+  scannedMealsToday: ScannedMealLogItem[];
+}
+
+export const DEFAULT_TRAINEE_BIOMETRICS: TraineeBiometricProfile = {
+  age: 26,
+  weightKg: 84,
+  targetWeightKg: 76,
+  heightCm: 178,
+  activityLevel: 'MODERATE',
+  goal: 'CUT',
+  dietaryNotes: '',
+  wearableDevice: 'APPLE_WATCH',
+  wearableAutoSync: true,
+  lastSyncedAt: 'الآن',
+  sleepHours: 7.4,
+  deepSleepHours: 2.1,
+  sleepScorePct: 87,
+  waterMl: 2250,
+  waterTargetMl: 3190,
+  stepsToday: 8420,
+  restingHeartRateBpm: 62,
+  activeCaloriesBurned: 490,
+  recoveryScorePct: 89,
+  scannedMealsToday: [],
+};
+
 export interface MemberItem {
   id: string;
   code: string;
@@ -86,6 +157,7 @@ export interface MemberItem {
   avatarInitials: string;
   streakDays: number;
   points: number;
+  biometrics?: TraineeBiometricProfile;
 }
 
 export interface PlanItem {
@@ -353,16 +425,16 @@ export const SAAS_SUBSCRIPTION_PLANS: SaaSSubscriptionPlanConfig[] = [
       'تسجيل بيانات المشتركين والملف الطبي الأساسي واستخراج الـ QR',
       'باقات الاشتراكات ونظام الكوبونات والخصومات',
       'تحصيل الفواتير (فودافون كاش، إنستاباي، فوري، كاش)',
-      'تطبيق المتدرب PWA لمتابعة العضوية والتمارين المجانية',
-      '🔒 لا تشمل المساعد الذكي (AI الكوتش وأخصائي التغذية متاح بداية من باقة Pro)',
+      'تطبيق المتدرب PWA لمتابعة العضوية + ربط الساعة الذكية للمياه والنوم',
+      '🔒 لا تشمل كاميرا تحليل الوجبات بالـ AI أو المساعد الذكي (متاحة في Pro + AI)',
     ],
     highlightsEn: [
       'Up to 150 active members + create & manage your own gym branches',
       'Member CRM, basic medical profile & QR generation',
       'Membership packages & discount coupons',
       'Cashier & Egyptian billing gateways (InstaPay, Fawry, Cash)',
-      'Trainee PWA app for membership tracking',
-      '🔒 AI Gym Coach & Nutritionist disabled (Unlocked in Pro & Enterprise)',
+      'Trainee PWA app + smartwatch sleep & hydration profile',
+      '🔒 AI Meal Photo Camera & AI Coach disabled (Unlocked in Pro & Enterprise)',
     ],
   },
   {
@@ -400,18 +472,18 @@ export const SAAS_SUBSCRIPTION_PLANS: SaaSSubscriptionPlanConfig[] = [
       'REPORTS',
     ],
     highlightsAr: [
+      '📸 كاميرا تحليل الوجبات بالـ AI: يصور المتدرب أكله فيحسب السعرات والماكروز وينصحه حسب بروفايله',
+      '⌚ بروفايل حيوي للمتدرب مع ربط تلقائي للساعات والخواتم الذكية (النوم • المياه • النبض • الخطوات)',
       '🤖 تفعيل الذكاء الاصطناعي الكامل (AI Gym Coach & Clinical Nutritionist) للمدرب والمتدرب',
-      '🏋️‍♂️ كوتش ذكي يصمم جداول التمارين (PPL / Upper-Lower) وبدائل الإصابات ويحلل الأوزان',
-      '🥗 أخصائي تغذية ذكي يحسب السعرات والماكروز (BMR/TDEE) ويفصل وجبات مصرية وبدائلها',
-      '📊 مساعد ذكي للمدرب وصاحب الجيم فاهم كل تفصيلة في المنصة ويحلل المشتركين والفواتير لحظياً',
+      '📊 مساعد ذكي للمدرب وصاحب الجيم يحلل المشتركين والفواتير لحظياً',
       'إنشاء فروع ناديك الخاصة بك بحرية وحتى 600 مشترك نشط و8 مدربين',
       'بوابات الدخول والـ QR Code الذكي + جدول الحصص الجماعية وقوائم الانتظار',
       'إدارة المدربين والعمولات + كاشير بار المكملات (POS) + شات المدرب والمتدرب الفوري',
     ],
     highlightsEn: [
+      '📸 AI Meal Photo Vision: snap any meal for exact macros & personalized goal advice',
+      '⌚ Auto-synced Smartwatch & Smart Ring Trainee Profile (sleep, hydration, HR & steps)',
       '🤖 Full AI Gym Coach & Clinical Sports Nutritionist unlocked for coaches & trainees',
-      '🏋️‍♂️ AI Workout Designer (PPL, Upper/Lower, injury modifications, tempo & progressive overload)',
-      '🥗 AI Nutritionist (Mifflin-St Jeor BMR/TDEE, macro splits, Egyptian meal plans & food swaps)',
       '📊 Live Platform AI Assistant aware of every gym screen, member record, and billing metric',
       'Create your own custom branches, up to 600 active members & 8 staff',
       'Smart QR turnstile access control & group class waitlists',
@@ -452,13 +524,12 @@ export const SAAS_SUBSCRIPTION_PLANS: SaaSSubscriptionPlanConfig[] = [
     ],
     lockedSections: [],
     highlightsAr: [
-      'فتح كافة صفحات ومميزات المنصة والذكاء الاصطناعي (AI) بنسبة 100%',
+      'فتح كافة صفحات ومميزات المنصة والذكاء الاصطناعي (AI) بنسبة 100% بلا حدود',
+      '📸 كاميرا تحليل الوجبات بالـ AI بلا حدود + لوحة متابعة جماعية لنوم ومياه واستشفاء جميع المتدربين',
       'مشتركون غير محدودين، طاقم مدربين غير محدود، وإنشاء فروع ناديك الخاصة بلا حدود',
-      '🤖 منظومة الذكاء الاصطناعي الكاملة (كوتش الجيم + أخصائي التغذية + المحلل المالي والتشغيلي)',
       'استوديو رفع فيديوهات التمارين والوصفات المحمي ضد التحميل (DRM)',
       'التقارير المالية الموسعة وتصدير شيتات إكسيل CSV للضرائب',
-      'تخصيص الهوية البصرية وشعار النادي ودومين مخصص',
-      'سيرفرات فائقة السرعة وأولوية دعم فني مخصص 24/7',
+      'تخصيص الهوية البصرية وشعار النادي ودومين مخصص + دعم فني مخصص 24/7',
     ],
     highlightsEn: [
       '100% full platform features, pages & AI Suite unlocked',
@@ -969,6 +1040,10 @@ export interface PlatformStoreContextValue {
     trainerNameEn?: string;
   }) => void;
   assignMemberTrainer: (memberId: string, trainerId: string) => void;
+  updateMemberBiometrics: (
+    memberId: string,
+    updates: Partial<TraineeBiometricProfile>,
+  ) => void;
   logWorkoutSet: (exerciseEn: string, exerciseAr: string, weightKg: number, reps: number, sets: number) => WorkoutLogEntry;
   sendChatMessage: (
     text: string,
@@ -1175,47 +1250,61 @@ export function PlatformProvider({
   const [locale, setLocale] = useState<SupportedLocale>(initialLocale);
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
   const [activeSection, setActiveSectionState] = useState<WorkspaceSection>('PUBLIC_STOREFRONT');
+  const activeSectionRef = useRef<WorkspaceSection>('PUBLIC_STOREFRONT');
+  useEffect(() => {
+    activeSectionRef.current = activeSection;
+  }, [activeSection]);
   const [navigationHistory, setNavigationHistory] = useState<WorkspaceSection[]>([]);
 
   const setActiveSection = useCallback((newSection: WorkspaceSection) => {
-    setActiveSectionState((current) => {
-      if (current === newSection) return current;
-      setNavigationHistory((prev) => [...prev, current]);
-      try {
-        if (typeof window !== 'undefined' && window.history) {
-          window.history.pushState(
-            { section: newSection },
-            '',
-            sectionToPath(newSection),
-          );
-        }
-      } catch {}
-      return newSection;
-    });
+    const current = activeSectionRef.current;
+    if (current === newSection) return;
+    activeSectionRef.current = newSection;
+    setActiveSectionState(newSection);
+
+    if (newSection === 'PUBLIC_STOREFRONT') {
+      setNavigationHistory([]);
+    } else {
+      setNavigationHistory((prev) =>
+        prev[prev.length - 1] === current ? prev : [...prev, current],
+      );
+    }
+
+    try {
+      if (typeof window !== 'undefined') {
+        window.history.pushState(
+          { section: newSection },
+          '',
+          sectionToPath(newSection),
+        );
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } catch {}
   }, []);
 
   const goBack = useCallback(() => {
     setNavigationHistory((prev) => {
-      if (prev.length === 0) {
-        const fallback: WorkspaceSection = 'PUBLIC_STOREFRONT';
-        setActiveSectionState(fallback);
-        try {
-          if (typeof window !== 'undefined' && window.history) {
-            window.history.replaceState({ section: fallback }, '', '/');
-          }
-        } catch {}
-        return [];
+      const current = activeSectionRef.current;
+      const cleaned = prev.filter((s, idx) => idx === 0 || s !== prev[idx - 1]);
+      while (cleaned.length > 0 && cleaned[cleaned.length - 1] === current) {
+        cleaned.pop();
       }
-      const prevSection = prev[prev.length - 1]!;
-      const remaining = prev.slice(0, prev.length - 1);
-      setActiveSectionState(prevSection);
+
+      const targetSection: WorkspaceSection =
+        cleaned.length > 0 ? cleaned[cleaned.length - 1]! : 'PUBLIC_STOREFRONT';
+      const remaining =
+        targetSection === 'PUBLIC_STOREFRONT' ? [] : cleaned.slice(0, -1);
+
+      activeSectionRef.current = targetSection;
+      setActiveSectionState(targetSection);
       try {
-        if (typeof window !== 'undefined' && window.history) {
-          window.history.replaceState(
-            { section: prevSection },
+        if (typeof window !== 'undefined') {
+          window.history.pushState(
+            { section: targetSection },
             '',
-            sectionToPath(prevSection),
+            sectionToPath(targetSection),
           );
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       } catch {}
       return remaining;
@@ -1228,6 +1317,7 @@ export function PlatformProvider({
 
     const resolved = resolveSectionFromLocation();
     if (resolved) {
+      activeSectionRef.current = resolved;
       setActiveSectionState(resolved);
       if (window.location.hash) {
         try {
@@ -1237,23 +1327,23 @@ export function PlatformProvider({
     }
 
     const handlePopState = (e: PopStateEvent) => {
-      if (e.state && e.state.section) {
-        setActiveSectionState(e.state.section);
-        setNavigationHistory((prev) => (prev.length > 0 ? prev.slice(0, -1) : []));
+      const nextSection: WorkspaceSection =
+        (e.state && e.state.section) || resolveSectionFromLocation() || 'PUBLIC_STOREFRONT';
+      activeSectionRef.current = nextSection;
+      setActiveSectionState(nextSection);
+      if (nextSection === 'PUBLIC_STOREFRONT') {
+        setNavigationHistory([]);
       } else {
-        const nextFromUrl = resolveSectionFromLocation() || 'PUBLIC_STOREFRONT';
-        setActiveSectionState(nextFromUrl);
-        if (nextFromUrl === 'PUBLIC_STOREFRONT') {
-          setNavigationHistory([]);
-        }
+        setNavigationHistory((prev) => (prev.length > 0 ? prev.slice(0, -1) : []));
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const canGoBack = navigationHistory.length > 0 || activeSection !== 'PUBLIC_STOREFRONT';
+  const canGoBack = activeSection !== 'PUBLIC_STOREFRONT';
   const [activeRole, setActiveRole] = useState<UserRoleKey>('GYM_OWNER');
   const [selectedBranchId, setSelectedBranchId] = useState<string>('ALL');
   const [branches, setBranches] = useState<BranchItem[]>(INITIAL_BRANCHES);
@@ -2728,6 +2818,43 @@ export function PlatformProvider({
     );
   };
 
+  const updateMemberBiometrics: PlatformStoreContextValue['updateMemberBiometrics'] = (
+    memberId,
+    updates,
+  ) => {
+    setMembers((prev) =>
+      prev.map((m) => {
+        if (m.id !== memberId) return m;
+        const base = m.biometrics || DEFAULT_TRAINEE_BIOMETRICS;
+        const nextBio: TraineeBiometricProfile = {
+          ...base,
+          ...updates,
+          waterTargetMl:
+            updates.waterTargetMl ??
+            Math.round(((updates.weightKg ?? base.weightKg) || 80) * 38),
+        };
+        return { ...m, biometrics: nextBio };
+      }),
+    );
+    try {
+      if (typeof window !== 'undefined') {
+        const key = `titanfit.biometrics.v1.${memberId}`;
+        const existingRaw = window.localStorage.getItem(key);
+        const existing = existingRaw
+          ? (JSON.parse(existingRaw) as Partial<TraineeBiometricProfile>)
+          : DEFAULT_TRAINEE_BIOMETRICS;
+        const merged = {
+          ...DEFAULT_TRAINEE_BIOMETRICS,
+          ...existing,
+          ...updates,
+        };
+        merged.waterTargetMl =
+          updates.waterTargetMl ?? Math.round((merged.weightKg || 80) * 38);
+        window.localStorage.setItem(key, JSON.stringify(merged));
+      }
+    } catch {}
+  };
+
   const sendChatMessage: PlatformStoreContextValue['sendChatMessage'] = (
     text,
     senderRole = 'MEMBER',
@@ -3677,6 +3804,7 @@ export function PlatformProvider({
         deleteStaffMember,
         recordTrainerPayout,
         assignMemberTrainer,
+        updateMemberBiometrics,
         logWorkoutSet,
         sendChatMessage,
         toggleMessageReaction,

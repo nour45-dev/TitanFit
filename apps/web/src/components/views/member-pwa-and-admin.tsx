@@ -44,6 +44,10 @@ import { ExerciseMotionCard, type ExerciseMotionItem } from '../exercise-motion-
 import { BuiltInWorkoutVideoPlayer } from '../builtin-workout-video-player';
 import { WhatsAppLiveChat } from '../whatsapp-live-chat';
 import {
+  TraineeMealPhotoAiSection,
+  TraineeWearableProfileSection,
+} from './trainee-biometrics-and-meal-ai';
+import {
   type StaffMemberItem,
   type TenantSaaSItem,
   type WorkoutLogEntry,
@@ -168,7 +172,14 @@ export function MemberPwaPortalView() {
   const isAr = locale === 'ar';
 
   const [activePwaTab, setActivePwaTab] = useState<
-    'WORKOUT_3D' | 'NUTRITION' | 'COACH_CHAT' | 'TRAINERS' | 'FILES' | 'GATE_PASS'
+    | 'WORKOUT_3D'
+    | 'WEARABLE_PROFILE'
+    | 'MEAL_AI'
+    | 'NUTRITION'
+    | 'COACH_CHAT'
+    | 'TRAINERS'
+    | 'FILES'
+    | 'GATE_PASS'
   >('WORKOUT_3D');
 
   const loggedInMember =
@@ -376,6 +387,34 @@ export function MemberPwaPortalView() {
           >
             <Dumbbell className="h-4 w-4" />
             {isAr ? '🏋️‍♂️ خطتي واستوديو التمارين' : 'Workout & 3D Studio'}
+          </button>
+
+          <button
+            type="button"
+            data-testid="pwa-tab-wearable"
+            onClick={() => setActivePwaTab('WEARABLE_PROFILE')}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-black transition ${
+              activePwaTab === 'WEARABLE_PROFILE'
+                ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20 dark:text-emerald-300'
+            }`}
+          >
+            <Activity className="h-4 w-4" />
+            {isAr ? '⌚ بروفايلي والساعة الذكية' : '⌚ Biometrics & Watch'}
+          </button>
+
+          <button
+            type="button"
+            data-testid="pwa-tab-meal-ai"
+            onClick={() => setActivePwaTab('MEAL_AI')}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-black transition ${
+              activePwaTab === 'MEAL_AI'
+                ? 'bg-purple-600 text-white shadow-sm'
+                : 'border border-purple-500/40 bg-purple-500/10 text-purple-800 hover:bg-purple-500/20 dark:text-purple-300'
+            }`}
+          >
+            <Sparkles className="h-4 w-4" />
+            {isAr ? '📸 تحليل الأكل بالـ AI' : '📸 AI Meal Camera'}
           </button>
 
           <button
@@ -1161,6 +1200,27 @@ export function MemberPwaPortalView() {
         </div>
       )}
 
+      {activePwaTab === 'WEARABLE_PROFILE' && (
+        <TraineeWearableProfileSection
+          memberId={currentMember.id}
+          memberNameAr={currentMember.fullNameAr}
+          memberNameEn={currentMember.fullNameEn}
+          gender={currentMember.gender}
+          existingBiometrics={
+            'biometrics' in currentMember ? currentMember.biometrics : undefined
+          }
+        />
+      )}
+
+      {activePwaTab === 'MEAL_AI' && (
+        <TraineeMealPhotoAiSection
+          memberId={currentMember.id}
+          gender={currentMember.gender}
+          existingBiometrics={
+            'biometrics' in currentMember ? currentMember.biometrics : undefined
+          }
+        />
+      )}
 
     </div>
   );

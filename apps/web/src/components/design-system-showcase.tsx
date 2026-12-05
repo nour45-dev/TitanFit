@@ -1202,7 +1202,7 @@ function TitanFitEnterpriseShell() {
                 ) : (
                   <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
                 )}
-                <span>{isAr ? '← الرجوع للصفحة السابقة' : '← Back to Previous Page'}</span>
+                <span>{isAr ? 'الرجوع للصفحة السابقة' : 'Back to Previous Page'}</span>
               </button>
             </div>
           )}
@@ -1224,8 +1224,13 @@ function TitanFitEnterpriseShell() {
               )}
               {activeSection === 'FREE_TRIAL_HUB' && (
                 <FreeTrialWorkoutsAndDietsView
-                  onSubscribeClick={() => setActiveSection('PUBLIC_STOREFRONT')}
-                  onBackToHome={() => setActiveSection('PUBLIC_STOREFRONT')}
+                  onSubscribeClick={() => {
+                    setActiveSection('PUBLIC_STOREFRONT');
+                    setTimeout(() => {
+                      document.getElementById('saas-pricing-section')?.scrollIntoView({ behavior: 'smooth' });
+                    }, 180);
+                  }}
+                  onBackToHome={goBack}
                 />
               )}
               {/* SaaS Plan Feature Gating — Locked Section Upgrade Paywall */}

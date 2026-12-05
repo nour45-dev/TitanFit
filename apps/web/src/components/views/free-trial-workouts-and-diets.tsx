@@ -578,6 +578,7 @@ export function FreeTrialWorkoutsAndDietsView({
   const [completedExercises, setCompletedExercises] = useState<Record<string, number>>({});
   const [restSecondsLeft, setRestSecondsLeft] = useState<number>(0);
   const [showEconomicSwaps, setShowEconomicSwaps] = useState<boolean>(true);
+  const [trialTab, setTrialTab] = useState<'WORKOUTS' | 'DIETS' | 'PLAN_7D' | 'CLUB_MEDIA'>('WORKOUTS');
 
   // Weekly Clear Plan & Self-Tracking State (Persisted in localStorage)
   const [selectedPlanDay, setSelectedPlanDay] = useState<number>(1);
@@ -746,56 +747,65 @@ export function FreeTrialWorkoutsAndDietsView({
   };
 
   return (
-    <div data-testid="panel-free-trial-hub" className="mx-auto max-w-7xl space-y-12 pb-20">
-      {/* TOP BANNER — WELCOME TO THE FREE SELF-COACHING & VIDEO EXPERIENCE */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="theme-card relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900 sm:p-10"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="max-w-2xl space-y-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-black text-emerald-800 dark:text-emerald-300">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
-              <span>
-                {isAr
-                  ? '🎁 منصة التدريب الذاتي المجانية — فيديوهات مدمجة + خطة واضحة + متابعة يومية'
-                  : '🎁 100% FREE SELF-COACHING HUB — BUILT-IN VIDEOS + CLEAR PLAN + SELF-TRACKER'}
-              </span>
+    <div data-testid="panel-free-trial-hub" className="mx-auto max-w-7xl space-y-6 pb-16">
+      {/* COMPACT HEADER + TAB BAR */}
+      <div className="theme-card rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-black text-emerald-800 dark:text-emerald-300">
+              <Sparkles className="h-3 w-3 text-emerald-500" />
+              <span>{isAr ? 'التجربة المجانية التفاعلية' : 'FREE INTERACTIVE TRIAL'}</span>
             </span>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white sm:text-4xl">
-              {isAr
-                ? 'درّب نفسك مجاناً بخطة أسبوعية واضحة وفيديوهات تشريحية مدمجة وتابع تقدمك يومياً!'
-                : 'Coach Yourself For Free: Built-In Animated Videos, Clear Weekly Roadmap & Daily Tracker!'}
+            <h1 className="text-xl font-black text-slate-900 dark:text-white sm:text-2xl">
+              {isAr ? 'تمارين 3D، أنظمة غذائية، وخطة ٧ أيام' : '3D Workouts, Meal Plans & 7-Day Tracker'}
             </h1>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
-              {isAr
-                ? 'صممنا لك استوديو فيديوهات تدريبية مدمج يعمل فوراً مع عداد عدات وتوقيت حركي (٣ ثوانٍ نزول • ١ ثانية ثبات • ١ ثانية دفع)، بالإضافة إلى خطة أسبوعية واضحة من ٧ أيام، ولوحة متابعة ذاتية لتسجيل وزنك وشرب المياه ووجباتك، مع إمكانية مشاهدة وتحميل كل الفيديوهات والوصفات والملفات التي يرفعها صاحب الجيم!'
-                : 'Train independently with our built-in animated video studio, follow a structured 7-day weekly split, log your weight/water/meals in your personal tracker, and access all custom workout videos, recipes, and PDF guides uploaded by the gym owner.'}
-            </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onSubscribeClick}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 py-3.5 text-sm font-black text-white shadow-xs transition hover:bg-slate-850 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-black text-slate-950 shadow-xs transition hover:bg-amber-400"
             >
-              <Zap className="h-4 w-4 text-amber-400 dark:text-slate-950" />
-              <span>{isAr ? 'اشترك في المتابعة الشخصية الكاملة' : 'Upgrade to 1-on-1 Coaching'}</span>
+              <Zap className="h-3.5 w-3.5" />
+              <span>{isAr ? 'باقات الاشتراك' : 'View Plans'}</span>
             </button>
             <button
               type="button"
               onClick={onBackToHome}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-xs font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              <span>{isAr ? '← العودة للصفحة الرئيسية' : '← Back to Main Storefront'}</span>
+              <span>{isAr ? 'الرئيسية' : 'Home'}</span>
             </button>
           </div>
         </div>
-      </motion.div>
 
-      {/* NEW SECTION 0: CLEAR 7-DAY SELF-COACHING ROADMAP & PERSONAL DAILY TRACKER */}
+        {/* Clean Instant Section Tabs */}
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+          {[
+            { id: 'WORKOUTS' as const, labelAr: '🏋️ التمارين التفاعلية 3D', labelEn: '🏋️ 3D Workouts' },
+            { id: 'DIETS' as const, labelAr: '🥗 الأنظمة الغذائية', labelEn: '🥗 Meal Plans' },
+            { id: 'PLAN_7D' as const, labelAr: '📅 خطة ٧ أيام ومتابعتي', labelEn: '📅 7-Day Tracker' },
+            { id: 'CLUB_MEDIA' as const, labelAr: '📚 مكتبة النادي', labelEn: '📚 Club Library' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setTrialTab(tab.id)}
+              className={`rounded-xl px-4 py-2 text-xs font-black transition ${
+                trialTab === tab.id
+                  ? 'bg-slate-950 text-white shadow-xs dark:bg-amber-500 dark:text-slate-950'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+              }`}
+            >
+              {isAr ? tab.labelAr : tab.labelEn}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* TAB: 7-DAY ROADMAP & PERSONAL DAILY TRACKER */}
+      {trialTab === 'PLAN_7D' && (
       <section
         data-testid="self-coaching-roadmap-and-tracker"
         className="grid grid-cols-1 gap-6 lg:grid-cols-12"
@@ -912,9 +922,7 @@ export function FreeTrialWorkoutsAndDietsView({
                     setSelectedWorkoutId(activeDayPlan.linkedWorkoutId);
                     setSelectedExerciseIndex(0);
                     setSelectedDietId(activeDayPlan.linkedDietId);
-                    document
-                      .getElementById('interactive-video-studio-section')
-                      ?.scrollIntoView({ behavior: 'smooth' });
+                    setTrialTab('WORKOUTS');
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-black text-white hover:bg-slate-800 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
                 >
@@ -1088,8 +1096,10 @@ export function FreeTrialWorkoutsAndDietsView({
           </div>
         </div>
       </section>
+      )}
 
       {/* SECTION 1: INTERACTIVE VIDEO WORKOUTS & BUILT-IN ANIMATED VIDEO STUDIO */}
+      {trialTab === 'WORKOUTS' && (
       <section id="interactive-video-studio-section" className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -1322,8 +1332,10 @@ export function FreeTrialWorkoutsAndDietsView({
           </div>
         </div>
       </section>
+      )}
 
       {/* NEW SECTION: GYM OWNER UPLOADED VIDEOS, HEALTHY RECIPES & DOWNLOADABLE FILES */}
+      {trialTab === 'CLUB_MEDIA' && (
       <section data-testid="gym-owner-shared-media-hub" className="space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -1487,8 +1499,10 @@ export function FreeTrialWorkoutsAndDietsView({
           </div>
         </div>
       </section>
+      )}
 
       {/* SECTION 2: FREE READY-TO-USE DIET & MEAL PLANS */}
+      {trialTab === 'DIETS' && (
       <section className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -1655,6 +1669,7 @@ export function FreeTrialWorkoutsAndDietsView({
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }
