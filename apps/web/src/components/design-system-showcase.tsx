@@ -1133,7 +1133,7 @@ function TitanFitEnterpriseShell() {
         )}
 
         {/* Main Content Area */}
-        <main className="min-w-0 flex-1 overflow-x-hidden bg-transparent p-3 transition-colors sm:p-5 lg:p-8">
+        <main className="min-w-0 flex-1 overflow-x-hidden bg-transparent p-3 pb-24 transition-colors sm:p-5 sm:pb-24 lg:p-8 lg:pb-28">
           {/* Persistent Super Admin Support Access Bar when controlling a subscribed gym */}
           {impersonatedTenant && (
             <div

@@ -10,7 +10,12 @@ const nextConfig: NextConfig = {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error'] } : false,
   },
   transpilePackages: ['@gymos/config', '@gymos/contracts', '@gymos/ui'],
-  serverExternalPackages: ['@prisma/client', 'prisma', '@gymos/database'],
+  serverExternalPackages: [
+    '@prisma/client',
+    'prisma',
+    '@gymos/database',
+    'jpeg-js',
+  ],
   poweredByHeader: false,
   async headers() {
     return [
@@ -31,7 +36,7 @@ const nextConfig: NextConfig = {
           {
             key: 'Content-Security-Policy-Report-Only',
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; media-src 'self' blob: data: https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; worker-src 'self' blob:; font-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none';",
+              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; media-src 'self' blob: data: https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; worker-src 'self' blob: https://cdn.jsdelivr.net; font-src 'self' data:; connect-src 'self' https: data: blob:; frame-ancestors 'none';",
           },
         ],
       },

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   Bluetooth,
   Bot,
   Camera,
@@ -13,6 +14,7 @@ import {
   FileUp,
   Footprints,
   HeartPulse,
+  Image as ImageIcon,
   Link2,
   Moon,
   Plus,
@@ -33,6 +35,10 @@ import {
   type WearableDeviceType,
   usePlatformStore,
 } from '../../lib/platform-store';
+import {
+  extractClientMealVisionEmbedding,
+  preloadClientMealVision,
+} from '../../lib/client-meal-vision';
 
 const WEARABLE_BRANDS: Array<{
   id: Exclude<WearableDeviceType, 'NONE'>;
@@ -50,30 +56,6 @@ const WEARABLE_BRANDS: Array<{
   { id: 'WHOOP_4', nameAr: 'سوار Whoop 4.0', nameEn: 'Whoop 4.0 Strap', appAr: 'Whoop App', protocol: 'Whoop API' },
   { id: 'GARMIN', nameAr: 'ساعة Garmin الرياضية', nameEn: 'Garmin Watch', appAr: 'Garmin Connect', protocol: 'Garmin BLE' },
   { id: 'CUSTOM_BLE', nameAr: 'ساعة أو خاتم بلوتوث آخر', nameEn: 'Other Bluetooth Watch/Ring', appAr: 'بلوتوث قياسي BLE', protocol: 'GATT BLE' },
-];
-
-const QUICK_DISH_OPTIONS = [
-  { key: 'grilled_chicken_rice', labelAr: '🍗 صدور دجاج مشوية وأرز وسلطة', labelEn: '🍗 Grilled Chicken & Rice' },
-  { key: 'koshary', labelAr: '🍲 كشري مصري متكامل', labelEn: '🍲 Egyptian Koshary' },
-  { key: 'foul_egg_baladi', labelAr: '🥙 فول مدمس وبيض وخبز بلدي', labelEn: '🥙 Foul, Eggs & Baladi Bread' },
-  { key: 'cottage_cheese_eggs', labelAr: '🥚 جبن قريش وبيض وزيت زيتون', labelEn: '🥚 Cottage Cheese & Eggs' },
-  { key: 'taameya_sandwich', labelAr: '🧆 طعمية مصرية وخبز بلدي', labelEn: '🧆 Egyptian Falafel' },
-  { key: 'grilled_tilapia_rice', labelAr: '🐟 سمك مشوي وأرز صيادية', labelEn: '🐟 Grilled Fish & Rice' },
-  { key: 'tuna_salad', labelAr: '🥗 سلطة تونة مصفاة بالليمون', labelEn: '🥗 Drained Tuna Salad' },
-  { key: 'shawarma_wrap', labelAr: '🌯 ساندوتش شاورما بالثومية', labelEn: '🌯 Shawarma Wrap' },
-  { key: 'kofta_tahini', labelAr: '🥩 كفتة مشوية وطحينة وخبز', labelEn: '🥩 Grilled Kofta & Tahini' },
-  { key: 'macaroni_bechamel', labelAr: '🍝 مكرونة بالبشاميل واللحم', labelEn: '🍝 Pasta Bechamel' },
-  { key: 'mahshi_mixed', labelAr: '🫑 محشي مشكل (ورق عنب وكرنب)', labelEn: '🫑 Mixed Mahshi' },
-  { key: 'chicken_panee_pasta', labelAr: '🍗 فراخ بانيه ومكرونة بالصلصة', labelEn: '🍗 Fried Chicken Panee & Pasta' },
-  { key: 'oats_milk_banana', labelAr: '🥣 شوفان بالحليب والموز وزبدة فول', labelEn: '🥣 Oats, Milk & Banana' },
-  { key: 'steak_potato', labelAr: '🥩 ستيك لحم بقري وبطاطس بالفرن', labelEn: '🥩 Beef Steak & Baked Potato' },
-  { key: 'salmon_veggies', labelAr: '🍣 فيليه سلمون مشوي وأرز بسمتي', labelEn: '🍣 Grilled Salmon & Rice' },
-  { key: 'beef_burger_fries', labelAr: '🍔 برجر بالجبن وبطاطس مقلية', labelEn: '🍔 Cheeseburger & Fries' },
-  { key: 'pizza_slices', labelAr: '🍕 شرائح بيتزا بالموتزاريلا', labelEn: '🍕 Pizza Slices' },
-  { key: 'hawawshi', labelAr: '🥙 حواوشي مصري باللحم', labelEn: '🥙 Beef Hawawshi' },
-  { key: 'liver_alexandrian', labelAr: '🥖 كبدة إسكندراني بالخبز', labelEn: '🥖 Alexandrian Liver' },
-  { key: 'protein_shake_banana', labelAr: '🥤 واي بروتين سكوب مع موز', labelEn: '🥤 Whey Shake & Banana' },
-  { key: 'konafa_basbousa', labelAr: '🍰 حلويات شرقية (كنافة / بسبوسة)', labelEn: '🍰 Konafa / Basbousa' },
 ];
 
 export function computeProfileTargets(bio: TraineeBiometricProfile, gender: 'MALE' | 'FEMALE' = 'MALE') {
@@ -1023,9 +1005,14 @@ export function TraineeWearableProfileSection({
 }
 
 interface MealAnalysisResponse {
+  isFood: boolean;
+  nonFoodReasonAr?: string;
+  dishKey?: string;
   dishNameAr: string;
   dishNameEn: string;
   portionGrams: number;
+  cookingStyle?: 'GRILLED_LIGHT' | 'HOMESTYLE' | 'FRIED_RICH';
+  confidencePct?: number;
   calories: number;
   proteinG: number;
   carbsG: number;
@@ -1037,6 +1024,45 @@ interface MealAnalysisResponse {
   verdictAr: string;
   coachTipsAr: string[];
   engine: string;
+}
+
+function normalizeImageFileToJpeg(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawDataUrl || typeof Image === 'undefined') {
+        resolve(rawDataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth || img.width || 640;
+          const h = img.naturalHeight || img.height || 480;
+          const scale = Math.min(1, 640 / Math.max(w, h));
+          const outW = Math.max(64, Math.round(w * scale));
+          const outH = Math.max(64, Math.round(h * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = outW;
+          canvas.height = outH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(rawDataUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, outW, outH);
+          resolve(canvas.toDataURL('image/jpeg', 0.88));
+        } catch {
+          resolve(rawDataUrl);
+        }
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
 }
 
 export function TraineeMealPhotoAiSection({
@@ -1054,14 +1080,90 @@ export function TraineeMealPhotoAiSection({
   const targets = computeProfileTargets(bio, gender);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const [cameraActive, setCameraActive] = useState<boolean>(false);
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
+  const [cameraError, setCameraError] = useState<string | null>(null);
+
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [photoMime, setPhotoMime] = useState<string>('image/jpeg');
-  const [selectedDishKey, setSelectedDishKey] = useState<string>('grilled_chicken_rice');
+  const [lastVisionEmbedding, setLastVisionEmbedding] = useState<number[] | null>(null);
   const [mealHint, setMealHint] = useState<string>('');
-  const [portionGrams, setPortionGrams] = useState<number>(400);
+  const [portionGrams, setPortionGrams] = useState<number>(380);
   const [cookingStyle, setCookingStyle] = useState<'GRILLED_LIGHT' | 'HOMESTYLE' | 'FRIED_RICH'>('HOMESTYLE');
   const [analyzing, setAnalyzing] = useState<boolean>(false);
+  const [analysisStepAr, setAnalysisStepAr] = useState<string>('');
   const [result, setResult] = useState<MealAnalysisResponse | null>(null);
+
+  const stopLiveCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraActive(false);
+  };
+
+  useEffect(() => {
+    if (isAiAllowed) {
+      void preloadClientMealVision();
+    }
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, [isAiAllowed]);
+
+  useEffect(() => {
+    if (cameraActive && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      void videoRef.current.play().catch(() => {});
+    }
+  }, [cameraActive]);
+
+  const startLiveCamera = async (preferredFacing: 'environment' | 'user' = cameraFacing) => {
+    setCameraError(null);
+    stopLiveCamera();
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        isAr
+          ? 'متصفحك الحالي لا يدعم البث المباشر للكاميرا — يمكنك رفع صورة الوجبة من الزر بالأسفل.'
+          : 'Live camera is not supported on this browser — please upload a meal photo below.',
+      );
+      return;
+    }
+
+    try {
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: preferredFacing },
+            width: { ideal: 1280 },
+            height: { ideal: 960 },
+          },
+          audio: false,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+      streamRef.current = stream;
+      setCameraFacing(preferredFacing);
+      setCameraActive(true);
+    } catch {
+      setCameraError(
+        isAr
+          ? 'يرجى السماح بصلاحية الكاميرا في المتصفح لتصوير الوجبة مباشرة، أو اختر صورة وجبتك من الجهاز.'
+          : 'Please allow camera access in your browser, or choose a meal photo from your device.',
+      );
+    }
+  };
 
   const consumedTodayKcal = (bio.scannedMealsToday || []).reduce((s, m) => s + m.calories, 0);
   const consumedTodayProtein = (bio.scannedMealsToday || []).reduce((s, m) => s + m.proteinG, 0);
@@ -1084,26 +1186,45 @@ export function TraineeMealPhotoAiSection({
     );
   }
 
-  const runMealAnalysis = async (overrideParams?: {
-    img?: string;
-    mime?: string;
-    dish?: string;
-    grams?: number;
-    cook?: 'GRILLED_LIGHT' | 'HOMESTYLE' | 'FRIED_RICH';
-    hint?: string;
+  const runAutonomousMealAnalysis = async (params: {
+    img: string;
+    existingEmbedding?: number[] | null;
+    dishOverride?: string;
+    gramsOverride?: number;
+    cookOverride?: 'GRILLED_LIGHT' | 'HOMESTYLE' | 'FRIED_RICH';
+    hintOverride?: string;
   }) => {
     setAnalyzing(true);
+    setAnalysisStepAr(
+      isAr
+        ? '🔍 الذكاء الاصطناعي يفحص الصورة بصرياً للتأكد من الوجبة وتحديد مكوناتها...'
+        : '🔍 AI Vision is inspecting your photo and identifying ingredients...',
+    );
+
     try {
+      const embedding =
+        params.existingEmbedding !== undefined
+          ? params.existingEmbedding
+          : await extractClientMealVisionEmbedding(params.img);
+
+      setLastVisionEmbedding(embedding);
+      setAnalysisStepAr(
+        isAr
+          ? '⚖️ جاري حساب السعرات والماكروز ومقارنتها بوزنك وساعتك الذكية...'
+          : '⚖️ Computing exact macros and matching against your biometric profile...',
+      );
+
       const resp = await fetch('/api/ai/analyze-meal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          imageBase64: overrideParams?.img ?? photoPreview ?? '',
-          mimeType: overrideParams?.mime ?? photoMime,
-          dishKey: overrideParams?.dish ?? selectedDishKey,
-          mealHint: overrideParams?.hint ?? mealHint,
-          portionGrams: overrideParams?.grams ?? portionGrams,
-          cookingStyle: overrideParams?.cook ?? cookingStyle,
+          imageBase64: params.img,
+          mimeType: 'image/jpeg',
+          visionEmbedding: embedding,
+          dishKey: params.dishOverride || '',
+          mealHint: params.hintOverride ?? '',
+          portionGrams: params.gramsOverride || 0,
+          cookingStyle: params.cookOverride || '',
           profile: {
             weightKg: bio.weightKg,
             targetWeightKg: bio.targetWeightKg,
@@ -1122,34 +1243,60 @@ export function TraineeMealPhotoAiSection({
       const json = await resp.json();
       if (json.success) {
         setResult(json);
+        if (json.isFood && json.portionGrams > 0) {
+          setPortionGrams(json.portionGrams);
+        }
+        if (json.isFood && json.cookingStyle) {
+          setCookingStyle(json.cookingStyle);
+        }
       }
     } catch {
-      showToast(isAr ? 'تعذر تحليل الوجبة، حاول مرة أخرى' : 'Could not analyze meal');
+      showToast(isAr ? 'تعذر تحليل الصورة حالياً، حاول مرة أخرى' : 'Could not analyze image');
     } finally {
       setAnalyzing(false);
+      setAnalysisStepAr('');
     }
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCaptureFromLiveVideo = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 480;
+    const scale = Math.min(1, 640 / Math.max(vw, vh));
+    const outW = Math.max(120, Math.round(vw * scale));
+    const outH = Math.max(120, Math.round(vh * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, outW, outH);
+    const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+
+    stopLiveCamera();
+    setPhotoPreview(jpegDataUrl);
+    setResult(null);
+    setMealHint('');
+    void runAutonomousMealAnalysis({ img: jpegDataUrl });
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    setPhotoMime(file.type || 'image/jpeg');
-    const cleanFileName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ');
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      setPhotoPreview(dataUrl);
-      runMealAnalysis({
-        img: dataUrl,
-        mime: file.type || 'image/jpeg',
-        hint: mealHint || cleanFileName,
-      });
-    };
-    reader.readAsDataURL(file);
+    stopLiveCamera();
+    const normalizedJpeg = await normalizeImageFileToJpeg(file);
+    if (!normalizedJpeg) return;
+    setPhotoPreview(normalizedJpeg);
+    setResult(null);
+    setMealHint('');
+    void runAutonomousMealAnalysis({ img: normalizedJpeg });
   };
 
   const handleLogMealToDiary = () => {
-    if (!result) return;
+    if (!result || !result.isFood) return;
     const newEntry: ScannedMealLogItem = {
       id: `meal-${Date.now()}`,
       timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
@@ -1174,7 +1321,7 @@ export function TraineeMealPhotoAiSection({
   };
 
   return (
-    <div data-testid="trainee-meal-photo-ai-section" className="space-y-6">
+    <div data-testid="trainee-meal-photo-ai-section" className="space-y-6 pb-8">
       <div className="grid grid-cols-1 gap-4 rounded-3xl border border-purple-500/30 bg-gradient-to-r from-slate-950 via-purple-950/40 to-slate-950 p-5 text-white sm:grid-cols-3">
         <div>
           <p className="text-[11px] font-bold text-purple-300">
@@ -1213,6 +1360,7 @@ export function TraineeMealPhotoAiSection({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* LEFT COLUMN: LIVE CAMERA & IMAGE CAPTURE */}
         <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#121623] lg:col-span-5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400">
@@ -1220,10 +1368,12 @@ export function TraineeMealPhotoAiSection({
             </div>
             <div>
               <h3 className="text-base font-black text-slate-900 dark:text-white">
-                {isAr ? 'صوّر وجبتك للتحليل الذكي الفوري' : 'Snap or Upload Your Meal'}
+                {isAr ? 'كاميرا الرؤية الذكية لتحليل الوجبات' : 'Live AI Meal Vision Camera'}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isAr ? 'يتعرف على الأكل المصري والعالمي ويحسب الماكروز بالجرام' : 'Recognizes Egyptian & global dishes with exact gram scaling'}
+                {isAr
+                  ? 'افتح الكاميرا وصوّر طبقك — الذكاء الاصطناعي يتعرف على الأكل وحده تلقائياً'
+                  : 'Open live camera & snap your plate — AI recognizes your food automatically'}
               </p>
             </div>
           </div>
@@ -1232,135 +1382,219 @@ export function TraineeMealPhotoAiSection({
             ref={fileInputRef}
             type="file"
             accept="image/*"
-            capture="environment"
             onChange={handlePhotoUpload}
             className="hidden"
           />
 
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className="cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed border-purple-400/50 bg-purple-500/5 p-4 text-center transition hover:border-purple-500 hover:bg-purple-500/10"
-          >
-            {photoPreview ? (
-              <div className="space-y-2">
-                <img
-                  src={photoPreview}
-                  alt="Meal preview"
-                  className="mx-auto h-44 w-full rounded-xl object-cover"
-                />
-                <span className="inline-flex items-center gap-1 text-xs font-black text-purple-600 dark:text-purple-300">
-                  <Camera className="h-3.5 w-3.5" />
-                  {isAr ? 'اضغط لتصوير وجبة أخرى' : 'Tap to snap another meal'}
+          {/* LIVE CAMERA STREAM VIEWPORT */}
+          {cameraActive ? (
+            <div
+              data-testid="live-camera-viewport"
+              className="relative overflow-hidden rounded-2xl border-2 border-purple-500 bg-slate-950 shadow-xl"
+            >
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="h-64 w-full object-cover sm:h-72"
+              />
+              {/* AI Scanner Framing Corners */}
+              <div className="pointer-events-none absolute inset-4 rounded-xl border border-white/25">
+                <span className="absolute -top-0.5 -left-0.5 h-5 w-5 rounded-tl-lg border-t-4 border-l-4 border-amber-400" />
+                <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-tr-lg border-t-4 border-r-4 border-amber-400" />
+                <span className="absolute -bottom-0.5 -left-0.5 h-5 w-5 rounded-bl-lg border-b-4 border-l-4 border-amber-400" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-br-lg border-b-4 border-r-4 border-amber-400" />
+              </div>
+
+              <div className="absolute top-3 inset-x-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1 text-[10px] font-black text-white backdrop-blur-md">
+                  <span className="h-2 w-2 animate-ping rounded-full bg-rose-500" />
+                  {isAr ? 'بث مباشر — وجّه الكاميرا للوجبة' : 'LIVE — Point at your meal'}
                 </span>
+                <button
+                  type="button"
+                  onClick={stopLiveCamera}
+                  className="rounded-full bg-slate-950/80 p-1.5 text-white hover:bg-rose-600"
+                  title={isAr ? 'إغلاق الكاميرا' : 'Close camera'}
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-            ) : (
-              <div className="space-y-2 py-6">
-                <Camera className="mx-auto h-10 w-10 text-purple-500" />
-                <p className="text-sm font-black text-slate-900 dark:text-white">
-                  {isAr ? '📸 افتح الكاميرا وصوّر طبقك الآن' : '📸 Open Camera or Upload Meal Photo'}
-                </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {isAr ? 'أو اختر نوع الأكل بالأسفل وحدد وزن الطبق لدقة 100%' : 'Or select dish & exact portion weight below'}
-                </p>
-              </div>
-            )}
-          </div>
 
-          <div className="space-y-3">
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                {isAr ? 'نوع الوجبة (تأكيد الصنف لدقة 100%):' : 'Confirm Dish Type:'}
-              </label>
-              <select
-                value={selectedDishKey}
-                onChange={(e) => {
-                  const nextKey = e.target.value;
-                  setSelectedDishKey(nextKey);
-                  runMealAnalysis({ dish: nextKey, hint: '' });
-                }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-black text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              >
-                {QUICK_DISH_OPTIONS.map((d) => (
-                  <option key={d.key} value={d.key}>
-                    {isAr ? d.labelAr : d.labelEn}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center justify-between gap-2 bg-slate-950/95 p-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void startLiveCamera(cameraFacing === 'environment' ? 'user' : 'environment')
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-[11px] font-bold text-slate-200 hover:bg-slate-800"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 text-amber-400" />
+                  <span>{isAr ? 'تبديل العدسة' : 'Flip'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="capture-live-meal-btn"
+                  onClick={handleCaptureFromLiveVideo}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 py-2.5 text-xs font-black text-slate-950 shadow-lg transition hover:brightness-110"
+                >
+                  <Camera className="h-4 w-4" />
+                  <span>{isAr ? '📸 التقط وحلّل الوجبة فوراً' : '📸 Capture & Analyze Now'}</span>
+                </button>
+              </div>
             </div>
+          ) : (
+            <div className="space-y-3">
+              {photoPreview ? (
+                <div className="relative overflow-hidden rounded-2xl border border-purple-500/40 bg-slate-950">
+                  <img
+                    src={photoPreview}
+                    alt="Captured meal"
+                    className="h-52 w-full object-cover"
+                  />
+                  {analyzing && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 p-4 text-center text-white backdrop-blur-xs">
+                      <Sparkles className="h-8 w-8 animate-spin text-amber-400" />
+                      <p className="mt-2 text-xs font-black">{analysisStepAr}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  onClick={() => void startLiveCamera('environment')}
+                  className="cursor-pointer rounded-2xl border-2 border-dashed border-purple-400/50 bg-purple-500/5 p-6 text-center transition hover:border-purple-500 hover:bg-purple-500/10"
+                >
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-600 text-white shadow-lg">
+                    <Camera className="h-7 w-7" />
+                  </div>
+                  <p className="mt-3 text-sm font-black text-slate-900 dark:text-white">
+                    {isAr ? 'اضغط لفتح الكاميرا وتصوير طبقك مباشرة' : 'Tap to Open Live Camera & Snap Your Plate'}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    {isAr
+                      ? 'لا حاجة لاختيار اسم الوجبة يدوياً — الذكاء الاصطناعي سيتعرف على الأكل ومكوناته تلقائياً من الصورة!'
+                      : 'No manual dropdown needed — AI visually detects your dish and macros on its own!'}
+                  </p>
+                </div>
+              )}
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                {isAr ? 'أو اكتب مكونات طبقك بالتفصيل (اختياري):' : 'Or describe ingredients (optional):'}
-              </label>
+              {cameraError && (
+                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs font-bold text-amber-800 dark:text-amber-200">
+                  {cameraError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  data-testid="open-live-camera-btn"
+                  onClick={() => void startLiveCamera('environment')}
+                  disabled={analyzing}
+                  className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-amber-500 px-4 py-3 text-xs font-black text-white shadow-md transition hover:brightness-110 disabled:opacity-60"
+                >
+                  <Camera className="h-4 w-4 shrink-0" />
+                  <span>{isAr ? '📷 افتح الكاميرا الآن' : '📷 Open Live Camera'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="upload-meal-gallery-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={analyzing}
+                  className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-black text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 disabled:opacity-60"
+                >
+                  <ImageIcon className="h-4 w-4 shrink-0 text-purple-500" />
+                  <span>{isAr ? '🖼️ صورة من الجهاز' : '🖼️ From Gallery'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* OPTIONAL POST-RECOGNITION PORTION REFINEMENT (ONLY SHOWN AFTER REAL FOOD IS VERIFIED!) */}
+          {result && result.isFood && photoPreview && !analyzing && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+              <p className="text-[11px] font-black text-slate-700 dark:text-slate-200">
+                {isAr
+                  ? '⚖️ ضبط حجم حصتك الفعلي أو طريقة الطهي (اختياري بعد التعرف التلقائي):'
+                  : '⚖️ Refine Portion Size or Cooking Method (Optional):'}
+              </p>
+
+              <div>
+                <div className="flex items-center justify-between text-xs font-black">
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {isAr ? 'وزن الطبق التقريبي:' : 'Portion Weight:'}
+                  </span>
+                  <span className="font-mono text-amber-600 dark:text-amber-400">{portionGrams} g</span>
+                </div>
+                <input
+                  type="range"
+                  min={100}
+                  max={850}
+                  step={25}
+                  value={portionGrams}
+                  onChange={(e) => setPortionGrams(Number(e.target.value))}
+                  className="mt-1.5 w-full accent-amber-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'GRILLED_LIGHT' as const, ar: '🔥 مشوي / دايت', en: 'Grilled' },
+                  { id: 'HOMESTYLE' as const, ar: '🍲 طبخ بيتي', en: 'Homestyle' },
+                  { id: 'FRIED_RICH' as const, ar: '🍟 مقلي / دسم', en: 'Fried / Rich' },
+                ].map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setCookingStyle(c.id)}
+                    className={`rounded-xl py-1.5 text-[11px] font-black transition ${
+                      cookingStyle === c.id
+                        ? 'bg-purple-600 text-white shadow-xs'
+                        : 'bg-white text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    {isAr ? c.ar : c.en}
+                  </button>
+                ))}
+              </div>
+
               <input
                 type="text"
                 value={mealHint}
                 onChange={(e) => setMealHint(e.target.value)}
-                placeholder={isAr ? 'مثال: ربع فرخة مشوية + 6 ملاعق أرز + سلطة' : 'e.g. 200g grilled chicken + rice + salad'}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                placeholder={
+                  isAr
+                    ? 'ملاحظة إضافية للكوتش (مثال: بدون جلد / بنصف ملعقة زيت)'
+                    : 'Optional note (e.g. skinless, no added oil)'
+                }
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
-            </div>
 
-            <div>
-              <div className="flex items-center justify-between text-xs font-black">
-                <span className="text-slate-600 dark:text-slate-300">
-                  {isAr ? 'وزن الوجبة بالجرام:' : 'Portion Weight:'}
-                </span>
-                <span className="font-mono text-amber-600 dark:text-amber-400">{portionGrams} g</span>
-              </div>
-              <input
-                type="range"
-                min={100}
-                max={850}
-                step={25}
-                value={portionGrams}
-                onChange={(e) => setPortionGrams(Number(e.target.value))}
-                className="mt-1.5 w-full accent-amber-500"
-              />
+              <button
+                type="button"
+                data-testid="recalculate-portion-btn"
+                onClick={() =>
+                  void runAutonomousMealAnalysis({
+                    img: photoPreview,
+                    existingEmbedding: lastVisionEmbedding,
+                    dishOverride: result.dishKey || '',
+                    gramsOverride: portionGrams,
+                    cookOverride: cookingStyle,
+                    hintOverride: mealHint,
+                  })
+                }
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-xs font-black text-white transition hover:bg-slate-800 dark:bg-amber-500 dark:text-slate-950"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{isAr ? 'تحديث الماكروز على الحصة المعدلة' : 'Update Macros for Adjusted Portion'}</span>
+              </button>
             </div>
-
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
-                { id: 'GRILLED_LIGHT' as const, ar: '🔥 مشوي / دايت', en: 'Grilled / Light' },
-                { id: 'HOMESTYLE' as const, ar: '🍲 طبخ بيتي', en: 'Homestyle' },
-                { id: 'FRIED_RICH' as const, ar: '🍟 مقلي / دسم', en: 'Fried / Rich' },
-              ].map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setCookingStyle(c.id)}
-                  className={`rounded-xl py-2 text-[11px] font-black transition ${
-                    cookingStyle === c.id
-                      ? 'bg-purple-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  {isAr ? c.ar : c.en}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              data-testid="analyze-meal-ai-btn"
-              onClick={() => runMealAnalysis()}
-              disabled={analyzing}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-amber-500 py-3.5 text-xs font-black text-white shadow-lg transition hover:brightness-110 disabled:opacity-60"
-            >
-              <Sparkles className={`h-4 w-4 ${analyzing ? 'animate-spin' : ''}`} />
-              <span>
-                {analyzing
-                  ? isAr
-                    ? 'جاري التحليل...'
-                    : 'Analyzing...'
-                  : isAr
-                    ? '🤖 حلّل السعرات والماكروز وانصحني الآن'
-                    : '🤖 Analyze Macros & Get Personal Advice'}
-              </span>
-            </button>
-          </div>
+          )}
         </div>
 
+        {/* RIGHT COLUMN: AUTONOMOUS AI RESULT OR NON-FOOD REJECTION */}
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#121623] lg:col-span-7">
           {!result ? (
             <div className="flex h-full min-h-[300px] flex-col items-center justify-center space-y-3 p-6 text-center">
@@ -1368,28 +1602,91 @@ export function TraineeMealPhotoAiSection({
                 <Utensils className="h-8 w-8" />
               </div>
               <h4 className="text-base font-black text-slate-900 dark:text-white">
-                {isAr ? 'جاهز لتحليل وجبتك بدقة غذائية شاملة' : 'Ready to Analyze Your Meal'}
+                {isAr
+                  ? 'صوّر وجبتك وسيتعرف عليها الذكاء الاصطناعي تلقائياً'
+                  : 'Snap Your Meal for Instant Autonomous Recognition'}
               </h4>
               <p className="max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                 {isAr
-                  ? 'صوّر طبقك أو اختر الوجبة واضغط "حلّل السعرات والماكروز" لتحصل على السعرات، الماكروز، ونصيحة مخصصة لوزنك وساعتك الذكية.'
-                  : 'Snap a photo or pick your dish to get exact calories, macros, and personalized coaching.'}
+                  ? 'بمجرد التقاط صورة الطبق بالكاميرا، يفحص نموذج الرؤية الذكي مكونات الأكل ويحسب السعرات والبروتين والكارب والدهون ويقدم نصيحة مخصصة لوزنك ونومك ومياهك.'
+                  : 'Once you snap your plate, AI Vision identifies the dish, calculates macros, and coaches you based on your weight, sleep, and hydration.'}
               </p>
+            </div>
+          ) : !result.isFood ? (
+            <div
+              data-testid="meal-ai-non-food-alert"
+              className="flex h-full min-h-[300px] flex-col items-center justify-center space-y-4 rounded-2xl border-2 border-rose-500/40 bg-rose-500/5 p-6 text-center"
+            >
+              <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-rose-500/15 text-rose-600 dark:text-rose-400">
+                <AlertTriangle className="h-9 w-9" />
+              </div>
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-3 py-1 text-[11px] font-black text-rose-700 dark:text-rose-300">
+                  {isAr ? '🛡️ فحص الرؤية البصرية الذكي' : '🛡️ AI Vision Verification'}
+                </span>
+                <h4 className="mt-2 text-lg font-black text-slate-900 dark:text-white">
+                  {isAr
+                    ? '⚠️ هذه الصورة لا تحتوي على وجبة طعام!'
+                    : '⚠️ No Edible Meal Detected in This Image!'}
+                </h4>
+                <p className="mx-auto mt-2 max-w-md text-xs font-bold leading-relaxed text-rose-800 dark:text-rose-200">
+                  {result.nonFoodReasonAr ||
+                    (isAr
+                      ? 'لم يكتشف الذكاء الاصطناعي أي طبق طعام أو مشروب في هذه الصورة.'
+                      : 'AI Vision did not detect any food or beverage in this photo.')}
+                </p>
+                <p className="mx-auto mt-2 max-w-md text-[11px] text-slate-500 dark:text-slate-400">
+                  {isAr
+                    ? 'لضمان دقة سعراتك اليومية 100%، يرفض النظام حساب سعرات لأي صور أشخاص أو شاشات أو نصوص. افتح الكاميرا ووجّهها نحو طبق الطعام مباشرة.'
+                    : 'To keep your calorie diary 100% accurate, non-food photos are rejected automatically.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void startLiveCamera('environment')}
+                className="inline-flex items-center gap-2 rounded-2xl bg-purple-600 px-5 py-3 text-xs font-black text-white shadow-lg transition hover:bg-purple-500"
+              >
+                <Camera className="h-4 w-4" />
+                <span>{isAr ? '📷 افتح الكاميرا وصوّر وجبة حقيقية' : '📷 Open Camera & Snap Real Meal'}</span>
+              </button>
             </div>
           ) : (
             <div data-testid="meal-ai-result-card" className="space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-black text-purple-700 dark:text-purple-300">
-                    <Bot className="h-3 w-3" />
-                    {result.engine === 'GEMINI_VISION_PRO' ? 'Gemini Multimodal Vision' : 'USDA + Egyptian Culinary Engine'}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-black text-purple-700 dark:text-purple-300">
+                      <Bot className="h-3 w-3" />
+                      {result.engine === 'GEMINI_VISION_PRO' || result.engine === 'MULTIMODAL_VISION_PRO'
+                        ? 'Multimodal AI Vision Pro'
+                        : 'MobileCLIP Neural Vision + USDA'}
+                    </span>
+                    {result.confidencePct ? (
+                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                        {isAr
+                          ? `تعرّف بصري تلقائي ${result.confidencePct}%`
+                          : `${result.confidencePct}% Visual Match`}
+                      </span>
+                    ) : null}
+                  </div>
                   <h4 className="mt-1.5 text-lg font-black text-slate-900 dark:text-white">
                     {isAr ? result.dishNameAr : result.dishNameEn}
                   </h4>
                   <p className="text-xs text-slate-500">
-                    {isAr ? `وزن الحصة: ${result.portionGrams} جم` : `Portion: ${result.portionGrams}g`} • GI: {result.glycemicIndex}
+                    {isAr ? `وزن الحصة المقدّر: ${result.portionGrams} جم` : `Estimated Portion: ${result.portionGrams}g`} • GI: {result.glycemicIndex}
                   </p>
+                  {result.componentsAr && result.componentsAr.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {result.componentsAr.map((comp, idx) => (
+                        <span
+                          key={idx}
+                          className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        >
+                          ✓ {comp}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-2 text-center">
@@ -1450,8 +1747,9 @@ export function TraineeMealPhotoAiSection({
 
               <button
                 type="button"
+                data-testid="log-scanned-meal-btn"
                 onClick={handleLogMealToDiary}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3 text-xs font-black text-white shadow-md transition hover:bg-emerald-500"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 text-xs font-black text-white shadow-md transition hover:bg-emerald-500"
               >
                 <Plus className="h-4 w-4" />
                 <span>{isAr ? '+ سجل هذه الوجبة في سعراتي اليومية' : '+ Log Meal to Today’s Diary'}</span>
