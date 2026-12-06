@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   Award,
   BarChart3,
   Calendar,
@@ -118,6 +119,16 @@ function TitanFitEnterpriseShell() {
 
   // Banner state: session-dismissible ONLY on public storefront, permanently fixed on all portals & login
   const [publicBannerDismissed, setPublicBannerDismissed] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 240);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     try {
@@ -1307,6 +1318,27 @@ function TitanFitEnterpriseShell() {
           </nav>
         </div>
       </footer>
+
+      {/* FLOATING SCROLL-TO-TOP BUTTON (Opposite side from AI Assistant — Zero Overlap) */}
+      <AnimatePresence>
+        {showScrollTop && (
+          <motion.button
+            type="button"
+            data-testid="scroll-to-top-btn"
+            initial={{ opacity: 0, scale: 0.85, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.85, y: 12 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            title={isAr ? 'الصعود لأعلى الصفحة' : 'Back to Top'}
+            aria-label={isAr ? 'الصعود لأعلى الصفحة' : 'Back to Top'}
+            className="fixed bottom-4 start-3 z-40 inline-flex items-center gap-1.5 rounded-2xl border border-amber-500/50 bg-slate-950/90 px-3.5 py-2.5 text-xs font-black text-amber-300 shadow-xl backdrop-blur-md transition hover:bg-amber-500 hover:text-slate-950 sm:bottom-5 sm:start-5"
+          >
+            <ArrowUp className="h-4 w-4" />
+            <span>{isAr ? 'لأعلى' : 'Top'}</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       {/* MODERN MULTI-TENANT LOGIN MODAL */}
       {showLoginModal && (

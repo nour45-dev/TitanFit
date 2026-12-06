@@ -58,10 +58,13 @@ export type WearableDeviceType =
   | 'NONE'
   | 'APPLE_WATCH'
   | 'GALAXY_WATCH'
+  | 'HUAWEI_WATCH'
+  | 'XIAOMI_BAND'
+  | 'AMAZFIT'
   | 'WHOOP_4'
   | 'OURA_RING'
   | 'GARMIN'
-  | 'XIAOMI_BAND';
+  | 'CUSTOM_BLE';
 
 export type TraineeFitnessGoal = 'CUT' | 'BULK' | 'RECOMP' | 'MAINTAIN';
 
@@ -88,6 +91,9 @@ export interface TraineeBiometricProfile {
   goal: TraineeFitnessGoal;
   dietaryNotes: string;
   wearableDevice: WearableDeviceType;
+  pairedDeviceName?: string;
+  pairedVia?: 'BLUETOOTH_BLE' | 'CLOUD_WEBHOOK' | 'FILE_IMPORT' | 'APP_LINK';
+  wearableBatteryPct?: number;
   wearableAutoSync: boolean;
   lastSyncedAt: string;
   sleepHours: number;
@@ -103,25 +109,25 @@ export interface TraineeBiometricProfile {
 }
 
 export const DEFAULT_TRAINEE_BIOMETRICS: TraineeBiometricProfile = {
-  age: 26,
-  weightKg: 84,
-  targetWeightKg: 76,
-  heightCm: 178,
+  age: 25,
+  weightKg: 80,
+  targetWeightKg: 75,
+  heightCm: 175,
   activityLevel: 'MODERATE',
   goal: 'CUT',
   dietaryNotes: '',
-  wearableDevice: 'APPLE_WATCH',
-  wearableAutoSync: true,
-  lastSyncedAt: 'الآن',
-  sleepHours: 7.4,
-  deepSleepHours: 2.1,
-  sleepScorePct: 87,
-  waterMl: 2250,
-  waterTargetMl: 3190,
-  stepsToday: 8420,
-  restingHeartRateBpm: 62,
-  activeCaloriesBurned: 490,
-  recoveryScorePct: 89,
+  wearableDevice: 'NONE',
+  wearableAutoSync: false,
+  lastSyncedAt: 'غير متصل',
+  sleepHours: 0,
+  deepSleepHours: 0,
+  sleepScorePct: 0,
+  waterMl: 0,
+  waterTargetMl: 3040,
+  stepsToday: 0,
+  restingHeartRateBpm: 0,
+  activeCaloriesBurned: 0,
+  recoveryScorePct: 0,
   scannedMealsToday: [],
 };
 
@@ -2838,7 +2844,7 @@ export function PlatformProvider({
     );
     try {
       if (typeof window !== 'undefined') {
-        const key = `titanfit.biometrics.v1.${memberId}`;
+        const key = `titanfit.biometrics.v2.${memberId}`;
         const existingRaw = window.localStorage.getItem(key);
         const existing = existingRaw
           ? (JSON.parse(existingRaw) as Partial<TraineeBiometricProfile>)

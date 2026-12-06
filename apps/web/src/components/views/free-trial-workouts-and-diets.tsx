@@ -37,6 +37,10 @@ import {
   type ExerciseMotionType,
 } from '../exercise-motion-card';
 import { BuiltInWorkoutVideoPlayer } from '../builtin-workout-video-player';
+import {
+  TraineeMealPhotoAiSection,
+  TraineeWearableProfileSection,
+} from './trainee-biometrics-and-meal-ai';
 
 interface FreeVideoWorkout {
   id: string;
@@ -578,7 +582,19 @@ export function FreeTrialWorkoutsAndDietsView({
   const [completedExercises, setCompletedExercises] = useState<Record<string, number>>({});
   const [restSecondsLeft, setRestSecondsLeft] = useState<number>(0);
   const [showEconomicSwaps, setShowEconomicSwaps] = useState<boolean>(true);
-  const [trialTab, setTrialTab] = useState<'WORKOUTS' | 'DIETS' | 'PLAN_7D' | 'CLUB_MEDIA'>('WORKOUTS');
+  const [trialTab, setTrialTab] = useState<
+    'WORKOUTS' | 'WEARABLE' | 'MEAL_AI' | 'DIETS' | 'PLAN_7D' | 'CLUB_MEDIA'
+  >('WORKOUTS');
+
+  useEffect(() => {
+    try {
+      const requested = window.sessionStorage.getItem('titanfit.freeTrialInitialTab');
+      if (requested === 'WEARABLE' || requested === 'MEAL_AI' || requested === 'DIETS' || requested === 'WORKOUTS') {
+        setTrialTab(requested);
+        window.sessionStorage.removeItem('titanfit.freeTrialInitialTab');
+      }
+    } catch {}
+  }, []);
 
   // Weekly Clear Plan & Self-Tracking State (Persisted in localStorage)
   const [selectedPlanDay, setSelectedPlanDay] = useState<number>(1);
@@ -784,8 +800,10 @@ export function FreeTrialWorkoutsAndDietsView({
         <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           {[
             { id: 'WORKOUTS' as const, labelAr: '🏋️ التمارين التفاعلية 3D', labelEn: '🏋️ 3D Workouts' },
+            { id: 'WEARABLE' as const, labelAr: '⌚ ربط الساعة الذكية وبروفايلي', labelEn: '⌚ Pair Smartwatch' },
+            { id: 'MEAL_AI' as const, labelAr: '📸 تحليل الأكل بالـ AI', labelEn: '📸 AI Meal Camera' },
             { id: 'DIETS' as const, labelAr: '🥗 الأنظمة الغذائية', labelEn: '🥗 Meal Plans' },
-            { id: 'PLAN_7D' as const, labelAr: '📅 خطة ٧ أيام ومتابعتي', labelEn: '📅 7-Day Tracker' },
+            { id: 'PLAN_7D' as const, labelAr: '📅 خطة ٧ أيام', labelEn: '📅 7-Day Plan' },
             { id: 'CLUB_MEDIA' as const, labelAr: '📚 مكتبة النادي', labelEn: '📚 Club Library' },
           ].map((tab) => (
             <button
@@ -1669,6 +1687,18 @@ export function FreeTrialWorkoutsAndDietsView({
           </div>
         </div>
       </section>
+      )}
+
+      {trialTab === 'WEARABLE' && (
+        <TraineeWearableProfileSection
+          memberId="visitor-profile"
+          memberNameAr="بروفايلي الرياضي"
+          memberNameEn="My Fitness Profile"
+        />
+      )}
+
+      {trialTab === 'MEAL_AI' && (
+        <TraineeMealPhotoAiSection memberId="visitor-profile" />
       )}
     </div>
   );

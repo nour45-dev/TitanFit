@@ -3,25 +3,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
+  Bluetooth,
   Bot,
   Camera,
   CheckCircle2,
+  Copy,
   Crown,
   Droplets,
-  Flame,
+  FileUp,
   Footprints,
   HeartPulse,
+  Link2,
   Moon,
   Plus,
   RefreshCw,
-  Scale,
+  Smartphone,
   Sparkles,
   Target,
-  Trash2,
-  Upload,
+  Unplug,
   Utensils,
   Watch,
-  Zap,
+  X,
 } from 'lucide-react';
 import {
   DEFAULT_TRAINEE_BIOMETRICS,
@@ -32,18 +34,22 @@ import {
   usePlatformStore,
 } from '../../lib/platform-store';
 
-const WEARABLE_DEVICES: Array<{
-  id: WearableDeviceType;
+const WEARABLE_BRANDS: Array<{
+  id: Exclude<WearableDeviceType, 'NONE'>;
   nameAr: string;
   nameEn: string;
+  appAr: string;
   protocol: string;
 }> = [
-  { id: 'APPLE_WATCH', nameAr: 'ساعة Apple Watch', nameEn: 'Apple Watch', protocol: 'Apple HealthKit' },
-  { id: 'GALAXY_WATCH', nameAr: 'ساعة Samsung Galaxy Watch', nameEn: 'Galaxy Watch', protocol: 'Health Connect' },
-  { id: 'OURA_RING', nameAr: 'خاتم Oura Ring الذكي', nameEn: 'Oura Smart Ring', protocol: 'Oura Cloud Sync' },
-  { id: 'WHOOP_4', nameAr: 'سوار Whoop 4.0 الرياضي', nameEn: 'Whoop 4.0 Strap', protocol: 'Whoop Recovery API' },
-  { id: 'GARMIN', nameAr: 'ساعة Garmin الرياضية', nameEn: 'Garmin Watch', protocol: 'Garmin Connect' },
-  { id: 'XIAOMI_BAND', nameAr: 'سوار Xiaomi Smart Band', nameEn: 'Xiaomi Smart Band', protocol: 'Mi Fitness BLE' },
+  { id: 'APPLE_WATCH', nameAr: 'Apple Watch', nameEn: 'Apple Watch', appAr: 'تطبيق صحتي (Apple Health)', protocol: 'Apple Health Webhook' },
+  { id: 'GALAXY_WATCH', nameAr: 'Samsung Galaxy Watch', nameEn: 'Samsung Galaxy Watch', appAr: 'Samsung Health / Health Connect', protocol: 'Health Connect' },
+  { id: 'HUAWEI_WATCH', nameAr: 'Huawei Watch / Band', nameEn: 'Huawei Watch / Band', appAr: 'Huawei Health', protocol: 'Huawei Health BLE' },
+  { id: 'XIAOMI_BAND', nameAr: 'Xiaomi Mi Smart Band', nameEn: 'Xiaomi Smart Band', appAr: 'Mi Fitness / Zepp Life', protocol: 'Xiaomi BLE' },
+  { id: 'AMAZFIT', nameAr: 'Amazfit Watch / Ring', nameEn: 'Amazfit Watch / Ring', appAr: 'تطبيق Zepp', protocol: 'Zepp Sync' },
+  { id: 'OURA_RING', nameAr: 'خاتم Oura Ring الذكي', nameEn: 'Oura Smart Ring', appAr: 'Oura App', protocol: 'Oura Cloud' },
+  { id: 'WHOOP_4', nameAr: 'سوار Whoop 4.0', nameEn: 'Whoop 4.0 Strap', appAr: 'Whoop App', protocol: 'Whoop API' },
+  { id: 'GARMIN', nameAr: 'ساعة Garmin الرياضية', nameEn: 'Garmin Watch', appAr: 'Garmin Connect', protocol: 'Garmin BLE' },
+  { id: 'CUSTOM_BLE', nameAr: 'ساعة أو خاتم بلوتوث آخر', nameEn: 'Other Bluetooth Watch/Ring', appAr: 'بلوتوث قياسي BLE', protocol: 'GATT BLE' },
 ];
 
 const QUICK_DISH_OPTIONS = [
@@ -111,7 +117,7 @@ function useResolvedMemberBiometrics(memberId: string, existing?: TraineeBiometr
       return;
     }
     try {
-      const saved = window.localStorage.getItem(`titanfit.biometrics.v1.${memberId}`);
+      const saved = window.localStorage.getItem(`titanfit.biometrics.v2.${memberId}`);
       if (saved) {
         setLocalBio({ ...DEFAULT_TRAINEE_BIOMETRICS, ...JSON.parse(saved) });
       }
@@ -151,167 +157,463 @@ export function TraineeWearableProfileSection({
   const { locale, showToast } = usePlatformStore();
   const isAr = locale === 'ar';
   const { bio, updateBio } = useResolvedMemberBiometrics(memberId, existingBiometrics);
+
+  const [showPairModal, setShowPairModal] = useState(false);
+  const [pairMethod, setPairMethod] = useState<'BLUETOOTH' | 'APP_LINK' | 'FILE_IMPORT'>('BLUETOOTH');
+  const [selectedBrandId, setSelectedBrandId] = useState<Exclude<WearableDeviceType, 'NONE'>>('APPLE_WATCH');
+  const [customModelName, setCustomModelName] = useState('');
+  const [bleScanning, setBleScanning] = useState(false);
+  const [bleError, setBleError] = useState<string | null>(null);
   const [syncingNow, setSyncingNow] = useState(false);
+  const importFileRef = useRef<HTMLInputElement | null>(null);
 
   const targets = computeProfileTargets(bio, gender);
-  const activeDevice =
-    WEARABLE_DEVICES.find((d) => d.id === bio.wearableDevice) || WEARABLE_DEVICES[0]!;
+  const isConnected = bio.wearableDevice !== 'NONE';
+  const activeBrand = WEARABLE_BRANDS.find((b) => b.id === bio.wearableDevice);
 
-  // Background auto-sync pulse when wearableAutoSync is enabled
-  useEffect(() => {
-    if (!bio.wearableAutoSync || bio.wearableDevice === 'NONE') return;
-    const interval = setInterval(() => {
-      updateBio({
-        stepsToday: bio.stepsToday + Math.floor(Math.random() * 18),
-        lastSyncedAt: isAr ? 'الآن (مزامنة تلقائية)' : 'Just now (Auto-Sync)',
-      });
-    }, 25000);
-    return () => clearInterval(interval);
-  }, [bio.wearableAutoSync, bio.wearableDevice, bio.stepsToday]);
+  const webhookUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/api/wearables/sync?memberId=${encodeURIComponent(memberId)}`
+      : `/api/wearables/sync?memberId=${encodeURIComponent(memberId)}`;
 
-  const handleLiveWearableSync = async () => {
-    setSyncingNow(true);
-    // Attempt optional Web Bluetooth heart-rate read if user clicks while BLE is available
+  // Pull real server-pushed wearable data (from Apple Shortcuts / Health Connect webhook)
+  const pullServerWearableTelemetry = async (silent = true) => {
+    if (!silent) setSyncingNow(true);
     try {
-      const navAny = navigator as unknown as {
-        bluetooth?: {
-          requestDevice: (opts: unknown) => Promise<{ name?: string }>;
-        };
-      };
-      if (navAny.bluetooth && bio.wearableDevice === 'NONE') {
-        await navAny.bluetooth.requestDevice({
-          acceptAllDevices: true,
-          optionalServices: ['heart_rate'],
+      const resp = await fetch(`/api/wearables/sync?memberId=${encodeURIComponent(memberId)}`);
+      const json = await resp.json();
+      if (json.success && json.record) {
+        const r = json.record;
+        const sleepVal = r.sleepHours ?? bio.sleepHours;
+        const waterVal = r.waterMl ?? bio.waterMl;
+        const sleepScore = sleepVal > 0 ? Math.min(98, Math.round((sleepVal / 8) * 92)) : bio.sleepScorePct;
+        const recovery =
+          sleepVal > 0 || waterVal > 0
+            ? Math.min(98, Math.round(sleepScore * 0.65 + Math.min(100, (waterVal / targets.waterTargetMl) * 100) * 0.35))
+            : bio.recoveryScorePct;
+
+        updateBio({
+          wearableDevice: (r.deviceType as WearableDeviceType) || bio.wearableDevice,
+          pairedDeviceName: r.deviceName || bio.pairedDeviceName,
+          pairedVia: r.pairedVia || bio.pairedVia,
+          wearableBatteryPct: r.batteryPct ?? bio.wearableBatteryPct,
+          wearableAutoSync: true,
+          sleepHours: sleepVal,
+          deepSleepHours: r.deepSleepHours ?? bio.deepSleepHours,
+          sleepScorePct: sleepScore,
+          waterMl: waterVal,
+          stepsToday: r.stepsToday ?? bio.stepsToday,
+          restingHeartRateBpm: r.restingHeartRateBpm ?? bio.restingHeartRateBpm,
+          activeCaloriesBurned: r.activeCaloriesBurned ?? bio.activeCaloriesBurned,
+          recoveryScorePct: recovery,
+          lastSyncedAt: new Date(r.updatedAt).toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
         });
+        if (!silent) {
+          showToast(isAr ? '✅ تم تحديث قراءات ساعتك الذكية بنجاح!' : '✅ Wearable telemetry synced!');
+        }
+      } else if (!silent) {
+        updateBio({
+          lastSyncedAt: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        });
+        showToast(isAr ? '⌚ الساعة متصلة وفي وضع الاستماع التلقائي' : '⌚ Device connected & listening');
       }
     } catch {
-      // Fallback seamlessly to cloud wearable bridge sync
+      /* ignore */
+    } finally {
+      if (!silent) setSyncingNow(false);
+    }
+  };
+
+  useEffect(() => {
+    pullServerWearableTelemetry(true);
+    if (!bio.wearableAutoSync) return;
+    const id = setInterval(() => {
+      pullServerWearableTelemetry(true);
+    }, 15000);
+    return () => clearInterval(id);
+  }, [memberId, bio.wearableAutoSync]);
+
+  // Method 1: Real Web Bluetooth GATT Scan & Pairing
+  const handleRealBluetoothScan = async () => {
+    setBleError(null);
+    const navAny = navigator as unknown as {
+      bluetooth?: {
+        requestDevice: (opts: unknown) => Promise<{
+          name?: string;
+          id?: string;
+          gatt?: {
+            connect: () => Promise<{
+              getPrimaryService: (svc: string | number) => Promise<{
+                getCharacteristic: (ch: string | number) => Promise<{
+                  readValue?: () => Promise<DataView>;
+                  startNotifications?: () => Promise<unknown>;
+                  addEventListener?: (ev: string, fn: (e: { target: { value: DataView } }) => void) => void;
+                }>;
+              }>;
+            }>;
+          };
+        }>;
+      };
+    };
+
+    if (!navAny.bluetooth) {
+      setBleError(
+        isAr
+          ? 'متصفحك الحالي (مثل Safari على iPhone) لا يدعم البلوتوث المباشر للمواقع — استخدم تبويب "ربط عبر تطبيق الساعة" بالجانب للربط الفوري!'
+          : 'Your browser does not support Web Bluetooth (e.g. iOS Safari). Switch to "Pair via Watch App" tab!',
+      );
+      return;
     }
 
-    setTimeout(() => {
-      const nextSleep = Number(Math.min(9.2, Math.max(5.5, bio.sleepHours)).toFixed(1));
-      const nextSleepScore = Math.min(98, Math.round((nextSleep / 8) * 92));
-      const nextRecovery = Math.min(
-        98,
-        Math.round(nextSleepScore * 0.65 + Math.min(100, (bio.waterMl / targets.waterTargetMl) * 100) * 0.35),
-      );
-      updateBio({
-        wearableAutoSync: true,
-        sleepScorePct: nextSleepScore,
-        recoveryScorePct: nextRecovery,
-        lastSyncedAt: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+    setBleScanning(true);
+    try {
+      const device = await navAny.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [
+          'heart_rate',
+          'battery_service',
+          0x180d,
+          0x180f,
+          '0000fee0-0000-1000-8000-00805f9b34fb', // Xiaomi / Amazfit MiBand service
+        ],
       });
-      setSyncingNow(false);
+
+      const foundName = device.name || (isAr ? 'ساعة ذكية بلوتوث' : 'Bluetooth Smartwatch');
+      let batteryPct: number | undefined;
+      let liveHr: number | undefined;
+
+      if (device.gatt) {
+        try {
+          const server = await device.gatt.connect();
+          try {
+            const battSvc = await server.getPrimaryService('battery_service');
+            const battChar = await battSvc.getCharacteristic('battery_level');
+            if (battChar.readValue) {
+              const val = await battChar.readValue();
+              batteryPct = val.getUint8(0);
+            }
+          } catch {}
+
+          try {
+            const hrSvc = await server.getPrimaryService('heart_rate');
+            const hrChar = await hrSvc.getCharacteristic('heart_rate_measurement');
+            if (hrChar.startNotifications && hrChar.addEventListener) {
+              await hrChar.startNotifications();
+              hrChar.addEventListener('characteristicvaluechanged', (ev) => {
+                const dv = ev.target.value;
+                const flags = dv.getUint8(0);
+                const bpm = (flags & 0x01) !== 0 ? dv.getUint16(1, true) : dv.getUint8(1);
+                if (bpm > 35 && bpm < 220) {
+                  updateBio({ restingHeartRateBpm: bpm });
+                }
+              });
+            }
+          } catch {}
+        } catch {
+          // Some watches pair at OS level without exposing GATT characteristics directly
+        }
+      }
+
+      const nowLabel = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      updateBio({
+        wearableDevice: 'CUSTOM_BLE',
+        pairedDeviceName: foundName,
+        pairedVia: 'BLUETOOTH_BLE',
+        wearableBatteryPct: batteryPct,
+        wearableAutoSync: true,
+        restingHeartRateBpm: liveHr ?? bio.restingHeartRateBpm,
+        lastSyncedAt: nowLabel,
+      });
+
+      await fetch('/api/wearables/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          memberId,
+          deviceType: 'CUSTOM_BLE',
+          deviceName: foundName,
+          pairedVia: 'BLUETOOTH_BLE',
+          batteryPct,
+        }),
+      }).catch(() => {});
+
+      setShowPairModal(false);
       showToast(
         isAr
-          ? `⌚ تمت مزامنة بيانات (${activeDevice.nameAr}) تلقائياً مع بروفايلك!`
-          : `⌚ Synced ${activeDevice.nameEn} telemetry to your profile!`,
+          ? `✅ تم اقتران ساعتك "${foundName}" بالبلوتوث بنجاح!`
+          : `✅ Paired "${foundName}" via Bluetooth!`,
       );
-    }, 650);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (!msg.toLowerCase().includes('cancelled') && !msg.toLowerCase().includes('chosen')) {
+        setBleError(
+          isAr
+            ? 'تعذر إكمال اقتران البلوتوث — تأكد من تشغيل البلوتوث في جهازك أو استخدم "ربط عبر تطبيق الساعة".'
+            : 'Bluetooth pairing cancelled or unavailable — try "Pair via Watch App".',
+        );
+      }
+    } finally {
+      setBleScanning(false);
+    }
+  };
+
+  // Method 2: Pair via Watch Companion App / Cloud Webhook
+  const handlePairViaWatchApp = async () => {
+    const brand = WEARABLE_BRANDS.find((b) => b.id === selectedBrandId) || WEARABLE_BRANDS[0]!;
+    const finalName = customModelName.trim() || (isAr ? brand.nameAr : brand.nameEn);
+    const nowLabel = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+    updateBio({
+      wearableDevice: selectedBrandId,
+      pairedDeviceName: finalName,
+      pairedVia: 'APP_LINK',
+      wearableAutoSync: true,
+      lastSyncedAt: nowLabel,
+    });
+
+    await fetch('/api/wearables/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        memberId,
+        deviceType: selectedBrandId,
+        deviceName: finalName,
+        pairedVia: 'APP_LINK',
+      }),
+    }).catch(() => {});
+
+    setShowPairModal(false);
+    setCustomModelName('');
+    showToast(
+      isAr
+        ? `⌚ تم ربط "${finalName}" ببروفايلك وتفعيل المزامنة التلقائية!`
+        : `⌚ Linked "${finalName}" with auto-sync enabled!`,
+    );
+  };
+
+  // Method 3: Import Exported Health JSON / CSV File
+  const handleHealthFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const content = String(reader.result || '');
+      let parsedSleep = bio.sleepHours;
+      let parsedSteps = bio.stepsToday;
+      let parsedWater = bio.waterMl;
+      let parsedHr = bio.restingHeartRateBpm;
+
+      try {
+        if (file.name.endsWith('.json')) {
+          const j = JSON.parse(content);
+          if (typeof j.sleepHours === 'number') parsedSleep = j.sleepHours;
+          if (typeof j.steps === 'number') parsedSteps = j.steps;
+          if (typeof j.stepsToday === 'number') parsedSteps = j.stepsToday;
+          if (typeof j.waterMl === 'number') parsedWater = j.waterMl;
+          if (typeof j.heartRate === 'number') parsedHr = j.heartRate;
+        } else {
+          // CSV / XML heuristic extraction
+          const stepsMatch = content.match(/steps[,=": ]+(\d{2,6})/i);
+          const sleepMatch = content.match(/sleep[,=": ]+(\d+(?:\.\d+)?)/i);
+          const waterMatch = content.match(/water[,=": ]+(\d{2,5})/i);
+          const hrMatch = content.match(/(?:heart_rate|bpm)[,=": ]+(\d{2,3})/i);
+          if (stepsMatch) parsedSteps = Number(stepsMatch[1]);
+          if (sleepMatch) parsedSleep = Number(sleepMatch[1]);
+          if (waterMatch) parsedWater = Number(waterMatch[1]);
+          if (hrMatch) parsedHr = Number(hrMatch[1]);
+        }
+      } catch {}
+
+      const sleepScore = parsedSleep > 0 ? Math.min(98, Math.round((parsedSleep / 8) * 92)) : 0;
+      const devLabel = customModelName.trim() || file.name.replace(/\.[^.]+$/, '');
+
+      updateBio({
+        wearableDevice: selectedBrandId,
+        pairedDeviceName: devLabel,
+        pairedVia: 'FILE_IMPORT',
+        wearableAutoSync: true,
+        sleepHours: parsedSleep,
+        sleepScorePct: sleepScore,
+        stepsToday: parsedSteps,
+        waterMl: parsedWater,
+        restingHeartRateBpm: parsedHr,
+        lastSyncedAt: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      });
+
+      await fetch('/api/wearables/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          memberId,
+          deviceType: selectedBrandId,
+          deviceName: devLabel,
+          pairedVia: 'FILE_IMPORT',
+          sleepHours: parsedSleep,
+          stepsToday: parsedSteps,
+          waterMl: parsedWater,
+          restingHeartRateBpm: parsedHr,
+        }),
+      }).catch(() => {});
+
+      setShowPairModal(false);
+      showToast(
+        isAr
+          ? `📂 تم استيراد بيانات الساعة من ملف "${file.name}" بنجاح!`
+          : `📂 Imported wearable data from "${file.name}"!`,
+      );
+    };
+    reader.readAsText(file);
+  };
+
+  const handleDisconnectWearable = async () => {
+    updateBio({
+      wearableDevice: 'NONE',
+      pairedDeviceName: undefined,
+      pairedVia: undefined,
+      wearableBatteryPct: undefined,
+      wearableAutoSync: false,
+      lastSyncedAt: isAr ? 'غير متصل' : 'Disconnected',
+    });
+    await fetch('/api/wearables/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ memberId, action: 'DISCONNECT' }),
+    }).catch(() => {});
+    showToast(isAr ? 'تم إلغاء ربط الساعة الذكية' : 'Smartwatch disconnected');
   };
 
   return (
     <div data-testid="trainee-wearable-profile-section" className="space-y-6">
-      {/* 1. SMARTWATCH & SMART RING AUTO-SYNC BAR */}
+      {/* 1. CONNECTED WATCH HEADER OR "+ ADD SMARTWATCH" CALLOUT */}
       <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950/60 p-6 text-white shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
-              <Watch className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-black text-emerald-300">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  {bio.wearableAutoSync
-                    ? isAr
-                      ? 'متصل ومزامنة تلقائية نشطة'
-                      : 'Auto-Sync Connected'
-                    : isAr
-                      ? 'وضع الإدخال اليدوي'
-                      : 'Manual Mode'}
-                </span>
-                <span className="font-mono text-[11px] text-slate-400">
-                  {activeDevice.protocol} • {bio.lastSyncedAt}
-                </span>
+        {!isConnected ? (
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-500/15 text-amber-300">
+                <Watch className="h-6 w-6" />
               </div>
-              <h2 className="mt-1 text-lg font-black sm:text-xl">
-                {isAr
-                  ? `البروفايل الحيوي لـ ${memberNameAr} — ربط الساعة والخاتم الذكي`
-                  : `${memberNameEn}'s Biometric & Wearable Profile`}
-              </h2>
+              <div>
+                <span className="inline-block rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300">
+                  {isAr ? 'لا يوجد جهاز متصل حالياً (0 ساعة/خاتم)' : 'No Wearable Paired Yet'}
+                </span>
+                <h2 className="mt-1 text-lg font-black sm:text-xl">
+                  {isAr
+                    ? 'اربط ساعتك الذكية أو خاتمك لمتابعة النوم والمياه والنبض تلقائياً'
+                    : 'Connect Your Smartwatch or Smart Ring for Automatic Sleep & Hydration Sync'}
+                </h2>
+                <p className="text-xs text-slate-300">
+                  {isAr
+                    ? 'يدعم البلوتوث المباشر (BLE) + Apple Watch + Samsung + Huawei + Xiaomi + Oura + Whoop'
+                    : 'Supports direct Bluetooth BLE, Apple Health, Samsung Health, Xiaomi, Huawei, Oura & Whoop'}
+                </p>
+              </div>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={bio.wearableDevice}
-              onChange={(e) =>
-                updateBio({
-                  wearableDevice: e.target.value as WearableDeviceType,
-                  wearableAutoSync: e.target.value !== 'NONE',
-                })
-              }
-              className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-emerald-400 focus:outline-none"
-            >
-              {WEARABLE_DEVICES.map((dev) => (
-                <option key={dev.id} value={dev.id}>
-                  {isAr ? dev.nameAr : dev.nameEn}
-                </option>
-              ))}
-            </select>
 
             <button
               type="button"
-              onClick={handleLiveWearableSync}
-              disabled={syncingNow}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-black text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+              data-testid="open-pair-wearable-modal-btn"
+              onClick={() => setShowPairModal(true)}
+              className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 px-5 py-3 text-xs font-black text-slate-950 shadow-lg transition hover:brightness-105"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
-              <span>{syncingNow ? (isAr ? 'جاري المزامنة...' : 'Syncing...') : isAr ? 'مزامنة الساعة الآن' : 'Sync Wearable'}</span>
+              <Plus className="h-4 w-4" />
+              <span>{isAr ? '+ إضافة وربط ساعة أو خاتم ذكي' : '+ Pair Smartwatch / Ring'}</span>
             </button>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/20 text-emerald-300">
+                <Watch className="h-6 w-6" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-black text-emerald-300">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    {bio.pairedVia === 'BLUETOOTH_BLE'
+                      ? 'Bluetooth BLE متصل'
+                      : isAr
+                        ? 'مزامنة تلقائية مفعلة'
+                        : 'Auto-Sync Active'}
+                  </span>
+                  {bio.wearableBatteryPct !== undefined && (
+                    <span className="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                      🔋 {bio.wearableBatteryPct}%
+                    </span>
+                  )}
+                  <span className="font-mono text-[11px] text-slate-400">
+                    {isAr ? `آخر تحديث: ${bio.lastSyncedAt}` : `Synced: ${bio.lastSyncedAt}`}
+                  </span>
+                </div>
+                <h2 className="mt-1 text-lg font-black sm:text-xl">
+                  {bio.pairedDeviceName || activeBrand?.nameAr || memberNameAr}
+                </h2>
+              </div>
+            </div>
 
-        {/* 4 LIVE WEARABLE TELEMETRY RINGS (SLEEP, WATER, STEPS, HEART RATE & RECOVERY) */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => pullServerWearableTelemetry(false)}
+                disabled={syncingNow}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-black text-slate-950 transition hover:bg-emerald-400"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
+                <span>{isAr ? 'مزامنة الآن' : 'Sync Now'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPairModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>{isAr ? 'تغيير الجهاز' : 'Switch Device'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDisconnectWearable}
+                className="inline-flex items-center gap-1 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25"
+              >
+                <Unplug className="h-3.5 w-3.5" />
+                <span>{isAr ? 'فصل' : 'Unpair'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 4 LIVE WEARABLE TELEMETRY CARDS */}
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Sleep Tracker */}
+          {/* Sleep */}
           <div className="rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-indigo-300">
                 <Moon className="h-4 w-4 text-indigo-400" />
-                {isAr ? 'ساعات النوم الليلة' : 'Sleep Last Night'}
+                {isAr ? 'ساعات النوم' : 'Sleep'}
               </span>
-              <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 font-mono text-[10px] font-black text-indigo-300">
-                {bio.sleepScorePct}% Quality
-              </span>
+              {bio.sleepHours > 0 && (
+                <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 font-mono text-[10px] font-black text-indigo-300">
+                  {Math.min(98, Math.round((bio.sleepHours / 8) * 92))}%
+                </span>
+              )}
             </div>
             <p className="mt-2 font-mono text-2xl font-black text-white">
               {bio.sleepHours} <span className="text-xs text-slate-400">{isAr ? 'ساعة' : 'hrs'}</span>
             </p>
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-400">
-                {isAr ? `نوم عميق: ${bio.deepSleepHours} س` : `Deep: ${bio.deepSleepHours}h`}
-              </span>
+            <div className="mt-2 flex items-center justify-between gap-1">
+              <span className="text-[10px] text-slate-400">{isAr ? 'تعديل / تسجيل:' : 'Log:'}</span>
               <div className="flex gap-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    updateBio({
-                      sleepHours: Number(Math.max(3, bio.sleepHours - 0.5).toFixed(1)),
-                    })
-                  }
+                  onClick={() => updateBio({ sleepHours: Number(Math.max(0, bio.sleepHours - 0.5).toFixed(1)) })}
                   className="rounded-lg bg-slate-800 px-2 py-0.5 text-xs font-black hover:bg-slate-700"
                 >
                   -0.5h
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    updateBio({
-                      sleepHours: Number(Math.min(12, bio.sleepHours + 0.5).toFixed(1)),
-                    })
-                  }
+                  onClick={() => updateBio({ sleepHours: Number(Math.min(14, bio.sleepHours + 0.5).toFixed(1)) })}
                   className="rounded-lg bg-indigo-500/30 px-2 py-0.5 text-xs font-black text-indigo-200 hover:bg-indigo-500/50"
                 >
                   +0.5h
@@ -320,12 +622,12 @@ export function TraineeWearableProfileSection({
             </div>
           </div>
 
-          {/* Water / Hydration Tracker */}
+          {/* Water */}
           <div className="rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-sky-300 flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-sky-300">
                 <Droplets className="h-4 w-4 text-sky-400" />
-                {isAr ? 'شرب المياه اليوم' : 'Hydration Today'}
+                {isAr ? 'شرب المياه اليوم' : 'Water Today'}
               </span>
               <span className="font-mono text-[11px] font-black text-sky-300">
                 {Math.min(100, Math.round((bio.waterMl / targets.waterTargetMl) * 100))}%
@@ -352,79 +654,86 @@ export function TraineeWearableProfileSection({
             </div>
           </div>
 
-          {/* Steps & Active Burn */}
+          {/* Steps */}
           <div className="rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
                 <Footprints className="h-4 w-4 text-amber-400" />
-                {isAr ? 'الخطوات والحرق النشط' : 'Steps & Active Burn'}
+                {isAr ? 'الخطوات اليوم' : 'Steps Today'}
               </span>
-              <span className="font-mono text-[11px] text-amber-400">+{bio.activeCaloriesBurned} kcal</span>
+              <button
+                type="button"
+                onClick={() => updateBio({ stepsToday: bio.stepsToday + 1000 })}
+                className="rounded-lg bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300 hover:bg-amber-500/35"
+              >
+                +1,000
+              </button>
             </div>
             <p className="mt-2 font-mono text-2xl font-black text-white">
               {bio.stepsToday.toLocaleString()} <span className="text-xs text-slate-400">{isAr ? 'خطوة' : 'steps'}</span>
             </p>
             <p className="mt-2 text-[11px] text-slate-400">
-              {isAr ? 'يُسحب تلقائياً من مستشعر الساعة/الموبايل' : 'Synced live from wearable pedometer'}
+              {isConnected ? (isAr ? 'متصل بمستشعر الحركة' : 'Connected to watch pedometer') : isAr ? 'اربط ساعتك للمزامنة التلقائية' : 'Pair watch for auto-count'}
             </p>
           </div>
 
-          {/* Heart Rate & Recovery */}
+          {/* Heart Rate */}
           <div className="rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
-                <HeartPulse className="h-4 w-4 text-rose-400 animate-pulse" />
-                {isAr ? 'النبض وجاهزية الاستشفاء' : 'Resting HR & Recovery'}
+              <span className="flex items-center gap-1.5 text-xs font-bold text-rose-300">
+                <HeartPulse className="h-4 w-4 text-rose-400" />
+                {isAr ? 'نبض القلب' : 'Heart Rate'}
               </span>
-              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-black text-emerald-300">
-                {bio.recoveryScorePct}% Ready
-              </span>
+              {bio.restingHeartRateBpm > 0 && (
+                <span className="rounded-full bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-black text-rose-300">
+                  LIVE
+                </span>
+              )}
             </div>
             <p className="mt-2 font-mono text-2xl font-black text-white">
-              {bio.restingHeartRateBpm} <span className="text-xs text-slate-400">BPM</span>
+              {bio.restingHeartRateBpm > 0 ? bio.restingHeartRateBpm : '—'}{' '}
+              <span className="text-xs text-slate-400">BPM</span>
             </p>
-            <p className="mt-2 text-[11px] text-emerald-300">
-              {bio.recoveryScorePct >= 80
+            <p className="mt-2 text-[11px] text-slate-400">
+              {bio.restingHeartRateBpm > 0
                 ? isAr
-                  ? '✅ جسمك مستشفٍ وجاهز لتمرين قوي اليوم'
-                  : '✅ Primed for high-intensity training'
+                  ? 'قراءة حية من الساعة'
+                  : 'Live sensor reading'
                 : isAr
-                  ? '⚠️ استشفاء متوسط — ركز على الترطيب والنوم'
-                  : '⚠️ Moderate recovery — prioritize hydration'}
+                  ? 'يقرأ تلقائياً عند ربط الساعة'
+                  : 'Reads automatically once paired'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* 2. PERSONAL BODY & GOAL DETAILS (FEEDS THE AI MEAL ANALYZER!) */}
+      {/* 2. PERSONAL BODY & GOAL DETAILS */}
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#121623]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
           <div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="flex items-center gap-2 text-base font-black text-slate-900 dark:text-white">
               <Target className="h-5 w-5 text-amber-500" />
-              <span>{isAr ? 'بيانات جسمك وهدفك الشخصي (أساس حسابات الـ AI)' : 'Your Body Metrics & Fitness Goal'}</span>
+              <span>{isAr ? 'بيانات جسمك وهدفك الشخصي' : 'Your Body Metrics & Goal'}</span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isAr
-                ? 'يعتمد محلل الوجبات بالـ AI على هذه الأرقام مع بيانات نومك ومياهك لإعطائك نصيحة مخصصة 100%.'
-                : 'Used directly by the AI Meal Analyzer to calculate your exact calorie & macro budget.'}
+                ? 'تُستخدم هذه البيانات مباشرة لحساب سعراتك ونصائح محلل الوجبات بالـ AI.'
+                : 'Powers your daily macro targets and AI meal analysis.'}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs font-mono font-black">
+          <div className="flex flex-wrap gap-2 font-mono text-xs font-black">
             <span className="rounded-xl bg-amber-500/15 px-3 py-1.5 text-amber-800 dark:text-amber-300">
-              🎯 {targets.targetKcal} kcal / {isAr ? 'يوم' : 'day'}
+              🎯 {targets.targetKcal} kcal
             </span>
             <span className="rounded-xl bg-emerald-500/15 px-3 py-1.5 text-emerald-800 dark:text-emerald-300">
-              🥩 {targets.targetProteinG}g {isAr ? 'بروتين' : 'Protein'}
+              🥩 {targets.targetProteinG}g P
             </span>
           </div>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div>
-            <label className="block text-[11px] font-bold text-slate-500">
-              {isAr ? 'الوزن الحالي (كجم)' : 'Current Weight (kg)'}
-            </label>
+            <label className="block text-[11px] font-bold text-slate-500">{isAr ? 'الوزن (كجم)' : 'Weight (kg)'}</label>
             <input
               type="number"
               value={bio.weightKg}
@@ -433,9 +742,7 @@ export function TraineeWearableProfileSection({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-500">
-              {isAr ? 'الوزن المستهدف (كجم)' : 'Goal Weight (kg)'}
-            </label>
+            <label className="block text-[11px] font-bold text-slate-500">{isAr ? 'الوزن المستهدف' : 'Goal Weight'}</label>
             <input
               type="number"
               value={bio.targetWeightKg}
@@ -444,9 +751,7 @@ export function TraineeWearableProfileSection({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-500">
-              {isAr ? 'الطول (سم)' : 'Height (cm)'}
-            </label>
+            <label className="block text-[11px] font-bold text-slate-500">{isAr ? 'الطول (سم)' : 'Height (cm)'}</label>
             <input
               type="number"
               value={bio.heightCm}
@@ -455,9 +760,7 @@ export function TraineeWearableProfileSection({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-500">
-              {isAr ? 'السن' : 'Age'}
-            </label>
+            <label className="block text-[11px] font-bold text-slate-500">{isAr ? 'السن' : 'Age'}</label>
             <input
               type="number"
               value={bio.age}
@@ -466,41 +769,255 @@ export function TraineeWearableProfileSection({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-500">
-              {isAr ? 'الهدف الأساسي' : 'Primary Goal'}
-            </label>
+            <label className="block text-[11px] font-bold text-slate-500">{isAr ? 'الهدف' : 'Goal'}</label>
             <select
               value={bio.goal}
               onChange={(e) => updateBio({ goal: e.target.value as TraineeFitnessGoal })}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-black text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             >
-              <option value="CUT">{isAr ? '🔥 تخسيس وحرق دهون' : '🔥 Fat Loss (Cut)'}</option>
-              <option value="RECOMP">{isAr ? '⚡ تنشيف وبناء عضل' : '⚡ Body Recomp'}</option>
-              <option value="BULK">{isAr ? '💪 ضخامة عضلية نظيفة' : '💪 Lean Bulk'}</option>
-              <option value="MAINTAIN">{isAr ? '⚖️ ثبات ولياقة صحية' : '⚖️ Maintain'}</option>
+              <option value="CUT">{isAr ? '🔥 تخسيس وحرق دهون' : '🔥 Fat Loss'}</option>
+              <option value="RECOMP">{isAr ? '⚡ تنشيف وبناء عضل' : '⚡ Recomp'}</option>
+              <option value="BULK">{isAr ? '💪 ضخامة عضلية' : '💪 Bulk'}</option>
+              <option value="MAINTAIN">{isAr ? '⚖️ ثبات ولياقة' : '⚖️ Maintain'}</option>
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-500">
-              {isAr ? 'مستوى النشاط' : 'Activity Level'}
-            </label>
+            <label className="block text-[11px] font-bold text-slate-500">{isAr ? 'النشاط' : 'Activity'}</label>
             <select
               value={bio.activityLevel}
-              onChange={(e) =>
-                updateBio({
-                  activityLevel: e.target.value as TraineeBiometricProfile['activityLevel'],
-                })
-              }
+              onChange={(e) => updateBio({ activityLevel: e.target.value as TraineeBiometricProfile['activityLevel'] })}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-black text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             >
               <option value="SEDENTARY">{isAr ? 'مكتبي خفيف' : 'Sedentary'}</option>
-              <option value="MODERATE">{isAr ? 'تمرين 3-4 أيام' : 'Moderate (3-4d)'}</option>
-              <option value="ACTIVE">{isAr ? 'نشيط 5 أيام' : 'Active (5d)'}</option>
+              <option value="MODERATE">{isAr ? 'تمرين 3-4 أيام' : 'Moderate'}</option>
+              <option value="ACTIVE">{isAr ? 'نشيط 5 أيام' : 'Active'}</option>
               <option value="ATHLETE">{isAr ? 'رياضي يومي' : 'Athlete'}</option>
             </select>
           </div>
         </div>
       </div>
+
+      {/* 3. REAL-APP SMARTWATCH & SMART RING PAIRING WIZARD MODAL */}
+      {showPairModal && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md"
+          onClick={() => setShowPairModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+            dir={isAr ? 'rtl' : 'ltr'}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  <Watch className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black">
+                    {isAr ? 'إضافة وربط ساعة ذكية أو خاتم تتبع' : 'Pair Smartwatch or Smart Ring'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {isAr ? 'اختر طريقة الربط المناسبة لجهازك وموبايلك' : 'Choose how to connect your wearable'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPairModal(false)}
+                className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* 3 Pairing Method Tabs */}
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setPairMethod('BLUETOOTH')}
+                className={`flex flex-col items-center gap-1 rounded-2xl border p-3 text-xs font-black transition ${
+                  pairMethod === 'BLUETOOTH'
+                    ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
+                }`}
+              >
+                <Bluetooth className="h-4 w-4" />
+                <span>{isAr ? 'بلوتوث مباشر' : 'Bluetooth BLE'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPairMethod('APP_LINK')}
+                className={`flex flex-col items-center gap-1 rounded-2xl border p-3 text-xs font-black transition ${
+                  pairMethod === 'APP_LINK'
+                    ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
+                }`}
+              >
+                <Link2 className="h-4 w-4" />
+                <span>{isAr ? 'ربط تطبيق الساعة' : 'Watch App Sync'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPairMethod('FILE_IMPORT')}
+                className={`flex flex-col items-center gap-1 rounded-2xl border p-3 text-xs font-black transition ${
+                  pairMethod === 'FILE_IMPORT'
+                    ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
+                }`}
+              >
+                <FileUp className="h-4 w-4" />
+                <span>{isAr ? 'استيراد ملف صحة' : 'Import File'}</span>
+              </button>
+            </div>
+
+            {pairMethod === 'BLUETOOTH' && (
+              <div className="mt-5 space-y-4">
+                <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                  <p className="font-black text-sky-700 dark:text-sky-300">
+                    📡 {isAr ? 'البحث المباشر عبر البلوتوث (Chrome / Android / Windows / Mac):' : 'Direct Web Bluetooth Pairing:'}
+                  </p>
+                  <p className="mt-1">
+                    {isAr
+                      ? '١. تأكد من تفعيل البلوتوث في جهازك وفتح شاشة ساعتك الذكية بالقرب منك.\n٢. اضغط الزر بالأسفل لفتح نافذة أجهزة البلوتوث الحقيقية واختيار ساعتك لقراءة البطارية ونبض القلب مباشرة.'
+                      : 'Turn on Bluetooth on your phone/PC and wake your watch, then click Scan below.'}
+                  </p>
+                </div>
+
+                {bleError && (
+                  <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs font-bold text-amber-800 dark:text-amber-200">
+                    <p>{bleError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setPairMethod('APP_LINK')}
+                      className="mt-2 rounded-lg bg-amber-500 px-3 py-1.5 text-[11px] font-black text-slate-950"
+                    >
+                      {isAr ? 'الانتقال للربط عبر تطبيق الساعة ←' : 'Switch to Watch App Sync →'}
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleRealBluetoothScan}
+                  disabled={bleScanning}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-500 py-3.5 text-xs font-black text-slate-950 shadow-lg transition hover:bg-sky-400 disabled:opacity-60"
+                >
+                  <Bluetooth className={`h-4 w-4 ${bleScanning ? 'animate-ping' : ''}`} />
+                  <span>
+                    {bleScanning
+                      ? isAr
+                        ? 'جاري البحث عن الساعات والأساور القريبة...'
+                        : 'Scanning nearby Bluetooth wearables...'
+                      : isAr
+                        ? '🔍 ابحث عن ساعتي بالبلوتوث واقترن الآن'
+                        : '🔍 Scan & Pair Bluetooth Watch Now'}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {pairMethod === 'APP_LINK' && (
+              <div className="mt-5 space-y-4">
+                <div>
+                  <label className="block text-xs font-black text-slate-700 dark:text-slate-200">
+                    {isAr ? '١. اختر نوع ساعتك أو خاتمك الذكي:' : '1. Choose your watch/ring brand:'}
+                  </label>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {WEARABLE_BRANDS.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => setSelectedBrandId(b.id)}
+                        className={`rounded-xl border p-2.5 text-start text-xs font-bold transition ${
+                          selectedBrandId === b.id
+                            ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-black'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300'
+                        }`}
+                      >
+                        <span className="block truncate">{b.nameAr}</span>
+                        <span className="text-[10px] text-slate-400">{b.appAr}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+                    {isAr ? '٢. اسم موديل ساعتك (اختياري):' : '2. Your watch model name (optional):'}
+                  </label>
+                  <input
+                    type="text"
+                    value={customModelName}
+                    onChange={(e) => setCustomModelName(e.target.value)}
+                    placeholder={isAr ? 'مثال: Apple Watch Series 10 أو Galaxy Watch 7' : 'e.g. Apple Watch Ultra 2'}
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </div>
+
+                {/* Personal Auto-Sync Webhook for iOS Shortcuts / Health Connect */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-[11px] font-black text-slate-700 dark:text-slate-200">
+                    🔗 {isAr ? 'رابط المزامنة التلقائية لتطبيق صحتي (Apple Shortcuts / Health Sync):' : 'Auto-Sync Webhook URL:'}
+                  </p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <code className="flex-1 truncate rounded-lg bg-white px-2.5 py-1.5 font-mono text-[10px] text-slate-700 dark:bg-slate-900 dark:text-slate-300" dir="ltr">
+                      {webhookUrl}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(webhookUrl).catch(() => {});
+                        showToast(isAr ? 'تم نسخ رابط المزامنة التلقائية!' : 'Copied webhook URL!');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      <Copy className="h-3 w-3" />
+                      <span>{isAr ? 'نسخ' : 'Copy'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="confirm-pair-watch-app-btn"
+                  onClick={handlePairViaWatchApp}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3.5 text-xs font-black text-slate-950 shadow-lg transition hover:bg-emerald-400"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>{isAr ? '✅ إتمام ربط الساعة وتفعيل المزامنة التلقائية' : '✅ Connect Watch & Enable Auto-Sync'}</span>
+                </button>
+              </div>
+            )}
+
+            {pairMethod === 'FILE_IMPORT' && (
+              <div className="mt-5 space-y-4">
+                <input
+                  ref={importFileRef}
+                  type="file"
+                  accept=".json,.csv,.xml,.txt"
+                  onChange={handleHealthFileUpload}
+                  className="hidden"
+                />
+                <div
+                  onClick={() => importFileRef.current?.click()}
+                  className="cursor-pointer rounded-2xl border-2 border-dashed border-emerald-500/40 bg-emerald-500/5 p-8 text-center transition hover:border-emerald-500 hover:bg-emerald-500/10"
+                >
+                  <FileUp className="mx-auto h-10 w-10 text-emerald-500" />
+                  <p className="mt-2 text-sm font-black">
+                    {isAr ? 'اضغط لرفع ملف بيانات تطبيق الساعة (JSON / CSV / XML)' : 'Upload Exported Health File (JSON / CSV / XML)'}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {isAr
+                      ? 'يستخرج ساعات النوم والخطوات وشرب المياه ونبض القلب تلقائياً'
+                      : 'Automatically extracts sleep, steps, hydration & heart rate'}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -560,7 +1077,7 @@ export function TraineeMealPhotoAiSection({
         </h3>
         <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-slate-300">
           {isAr
-            ? 'هذه الميزة حصرية للأندية المشتركة في باقة النمو الاحترافي (Pro + AI — 1,950 ج.م/شهر) وباقة النخبة (Enterprise). اطلب من إدارة ناديك ترقية الباقة لتفعيل تصوير الوجبات وتحليل الماكروز الفوري!'
+            ? 'هذه الميزة حصرية للأندية المشتركة في باقة النمو الاحترافي (Pro + AI — 1,950 ج.م/شهر) وباقة النخبة (Enterprise).'
             : 'Available exclusively on Pro + AI and Enterprise club plans.'}
         </p>
       </div>
@@ -595,7 +1112,7 @@ export function TraineeMealPhotoAiSection({
             gender,
             activityLevel: bio.activityLevel,
             goal: bio.goal,
-            sleepHours: bio.sleepHours,
+            sleepHours: bio.sleepHours || 7.5,
             waterMl: bio.waterMl,
             waterTargetMl: targets.waterTargetMl,
             consumedKcalToday: consumedTodayKcal,
@@ -617,7 +1134,6 @@ export function TraineeMealPhotoAiSection({
     const file = e.target.files?.[0];
     if (!file) return;
     setPhotoMime(file.type || 'image/jpeg');
-    // Infer dish hint from filename if descriptive
     const cleanFileName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ');
     const reader = new FileReader();
     reader.onload = () => {
@@ -659,7 +1175,6 @@ export function TraineeMealPhotoAiSection({
 
   return (
     <div data-testid="trainee-meal-photo-ai-section" className="space-y-6">
-      {/* Daily Calorie & Macro Progress Strip */}
       <div className="grid grid-cols-1 gap-4 rounded-3xl border border-purple-500/30 bg-gradient-to-r from-slate-950 via-purple-950/40 to-slate-950 p-5 text-white sm:grid-cols-3">
         <div>
           <p className="text-[11px] font-bold text-purple-300">
@@ -689,7 +1204,7 @@ export function TraineeMealPhotoAiSection({
         </div>
         <div>
           <p className="text-[11px] font-bold text-emerald-300">
-            {isAr ? 'البروتين المستهلك / الساعات والترطيب' : 'Protein & Wearable Context'}
+            {isAr ? 'البروتين / النوم والمياه' : 'Protein & Wearable Context'}
           </p>
           <p className="mt-1 font-mono text-sm font-black text-emerald-300">
             {consumedTodayProtein}/{targets.targetProteinG}g P • 😴 {bio.sleepHours}h • 💧 {bio.waterMl}ml
@@ -697,9 +1212,7 @@ export function TraineeMealPhotoAiSection({
         </div>
       </div>
 
-      {/* Main Camera & Precision Controls */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left 5 Cols: Camera Upload + Exact Portion & Cooking Calibration */}
         <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#121623] lg:col-span-5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400">
@@ -741,7 +1254,7 @@ export function TraineeMealPhotoAiSection({
                 </span>
               </div>
             ) : (
-              <div className="py-6 space-y-2">
+              <div className="space-y-2 py-6">
                 <Camera className="mx-auto h-10 w-10 text-purple-500" />
                 <p className="text-sm font-black text-slate-900 dark:text-white">
                   {isAr ? '📸 افتح الكاميرا وصوّر طبقك الآن' : '📸 Open Camera or Upload Meal Photo'}
@@ -753,7 +1266,6 @@ export function TraineeMealPhotoAiSection({
             )}
           </div>
 
-          {/* Dish Selector + Free-text Hint */}
           <div className="space-y-3">
             <div>
               <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
@@ -789,11 +1301,10 @@ export function TraineeMealPhotoAiSection({
               />
             </div>
 
-            {/* Portion Weight Slider */}
             <div>
               <div className="flex items-center justify-between text-xs font-black">
                 <span className="text-slate-600 dark:text-slate-300">
-                  {isAr ? 'وزن الوجبة التقريبي بالجرام:' : 'Portion Weight:'}
+                  {isAr ? 'وزن الوجبة بالجرام:' : 'Portion Weight:'}
                 </span>
                 <span className="font-mono text-amber-600 dark:text-amber-400">{portionGrams} g</span>
               </div>
@@ -806,14 +1317,8 @@ export function TraineeMealPhotoAiSection({
                 onChange={(e) => setPortionGrams(Number(e.target.value))}
                 className="mt-1.5 w-full accent-amber-500"
               />
-              <div className="flex justify-between text-[10px] text-slate-400">
-                <span>{isAr ? 'سناك (150 جم)' : '150g'}</span>
-                <span>{isAr ? 'طبق متوسط (400 جم)' : '400g'}</span>
-                <span>{isAr ? 'وجبة عائلية/ضخمة (800 جم)' : '800g'}</span>
-              </div>
             </div>
 
-            {/* Cooking Style */}
             <div className="grid grid-cols-3 gap-1.5">
               {[
                 { id: 'GRILLED_LIGHT' as const, ar: '🔥 مشوي / دايت', en: 'Grilled / Light' },
@@ -846,8 +1351,8 @@ export function TraineeMealPhotoAiSection({
               <span>
                 {analyzing
                   ? isAr
-                    ? 'جاري تحليل الوجبة ومطابقتها مع بروفايلك...'
-                    : 'Analyzing meal against your profile...'
+                    ? 'جاري التحليل...'
+                    : 'Analyzing...'
                   : isAr
                     ? '🤖 حلّل السعرات والماكروز وانصحني الآن'
                     : '🤖 Analyze Macros & Get Personal Advice'}
@@ -856,10 +1361,9 @@ export function TraineeMealPhotoAiSection({
           </div>
         </div>
 
-        {/* Right 7 Cols: Detailed AI Nutritional Breakdown & Personalized Coaching */}
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#121623] lg:col-span-7">
           {!result ? (
-            <div className="flex h-full min-h-[320px] flex-col items-center justify-center text-center space-y-3 p-6">
+            <div className="flex h-full min-h-[300px] flex-col items-center justify-center space-y-3 p-6 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-purple-500/15 text-purple-500">
                 <Utensils className="h-8 w-8" />
               </div>
@@ -868,8 +1372,8 @@ export function TraineeMealPhotoAiSection({
               </h4>
               <p className="max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                 {isAr
-                  ? 'التقط صورة لطبقك أو اختر الوجبة واضغط "حلّل السعرات والماكروز" لتحصل على تفصيل السعرات، البروتين، الكارب، الدهون، الألياف، ونصيحة مخصصة لوزنك ونومك ومياهك.'
-                  : 'Snap a photo or pick your dish to get exact calories, macros, and advice tailored to your weight, sleep, and hydration.'}
+                  ? 'صوّر طبقك أو اختر الوجبة واضغط "حلّل السعرات والماكروز" لتحصل على السعرات، الماكروز، ونصيحة مخصصة لوزنك وساعتك الذكية.'
+                  : 'Snap a photo or pick your dish to get exact calories, macros, and personalized coaching.'}
               </p>
             </div>
           ) : (
@@ -884,11 +1388,11 @@ export function TraineeMealPhotoAiSection({
                     {isAr ? result.dishNameAr : result.dishNameEn}
                   </h4>
                   <p className="text-xs text-slate-500">
-                    {isAr ? `وزن الحصة المحسوبة: ${result.portionGrams} جم` : `Calculated portion: ${result.portionGrams}g`} • GI: {result.glycemicIndex}
+                    {isAr ? `وزن الحصة: ${result.portionGrams} جم` : `Portion: ${result.portionGrams}g`} • GI: {result.glycemicIndex}
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 px-3.5 py-2 text-center">
+                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-2 text-center">
                   <span className="block font-mono text-xl font-black text-emerald-700 dark:text-emerald-300">
                     {result.goalMatchScore}%
                   </span>
@@ -898,8 +1402,7 @@ export function TraineeMealPhotoAiSection({
                 </div>
               </div>
 
-              {/* 5 Macro Boxes */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5 text-center">
+              <div className="grid grid-cols-2 gap-2.5 text-center sm:grid-cols-5">
                 <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3">
                   <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300">{isAr ? 'السعرات' : 'Calories'}</span>
                   <p className="mt-1 font-mono text-xl font-black text-slate-900 dark:text-white">{result.calories}</p>
@@ -911,7 +1414,7 @@ export function TraineeMealPhotoAiSection({
                   <span className="text-[10px] text-slate-500">{result.proteinG * 4} kcal</span>
                 </div>
                 <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-3">
-                  <span className="text-[10px] font-bold text-sky-800 dark:text-sky-300">{isAr ? 'الكاربوهيدرات' : 'Carbs'}</span>
+                  <span className="text-[10px] font-bold text-sky-800 dark:text-sky-300">{isAr ? 'الكارب' : 'Carbs'}</span>
                   <p className="mt-1 font-mono text-xl font-black text-sky-700 dark:text-sky-300">{result.carbsG}g</p>
                   <span className="text-[10px] text-slate-500">{result.carbsG * 4} kcal</span>
                 </div>
@@ -927,15 +1430,13 @@ export function TraineeMealPhotoAiSection({
                 </div>
               </div>
 
-              {/* Personalized Verdict */}
               <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs font-bold leading-relaxed text-slate-900 dark:text-emerald-100">
                 {result.verdictAr}
               </div>
 
-              {/* Personalized Coach & Biometric Advice */}
               <div className="space-y-2">
                 <p className="text-xs font-black text-slate-900 dark:text-white">
-                  {isAr ? '🧠 نصائح الكوتش المخصصة لبروفايلك وساعتك الذكية:' : '🧠 Personalized Biometric Coaching:'}
+                  {isAr ? '🧠 نصائح الكوتش حسب وزنك وساعتك الذكية:' : '🧠 Personalized Coaching:'}
                 </p>
                 {result.coachTipsAr.map((tip, idx) => (
                   <div
@@ -958,9 +1459,8 @@ export function TraineeMealPhotoAiSection({
             </div>
           )}
 
-          {/* Logged Meals Today */}
           {bio.scannedMealsToday && bio.scannedMealsToday.length > 0 && (
-            <div className="mt-6 border-t border-slate-100 pt-4 dark:border-slate-800 space-y-2">
+            <div className="mt-6 space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-black text-slate-900 dark:text-white">
                   {isAr ? `📋 وجباتك المسجلة اليوم (${bio.scannedMealsToday.length})` : `📋 Meals Logged Today (${bio.scannedMealsToday.length})`}

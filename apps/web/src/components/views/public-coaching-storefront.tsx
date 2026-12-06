@@ -147,6 +147,7 @@ export function PublicCoachingStorefrontView({
 
   const [gymSaaSAnnual, setGymSaaSAnnual] = useState(true);
   const [checkoutPlan, setCheckoutPlan] = useState<SaaSSubscriptionPlanConfig | null>(null);
+  const [showCalorieCalc, setShowCalorieCalc] = useState(false);
 
   // FAQ Accordion State
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
@@ -212,9 +213,8 @@ export function PublicCoachingStorefrontView({
   };
 
   return (
-    <div data-testid="panel-public-storefront" className="mx-auto max-w-7xl space-y-16 pb-20 text-slate-900 dark:text-slate-100">
-      {/* 1. PURE WHITE LUXURY HERO SECTION — DIET & CHEAT HIGH-CONVERSION STYLE */}
-      <SportsTicker isAr={isAr} />
+    <div data-testid="panel-public-storefront" className="mx-auto max-w-7xl space-y-10 pb-16 text-slate-900 dark:text-slate-100">
+      {/* 1. CLEAN MINIMAL SAAS HERO SECTION */}
       <motion.section
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -280,25 +280,33 @@ export function PublicCoachingStorefrontView({
               </button>
 
               {onOpenFreeTrialHub && (
-                <button
-                  type="button"
-                  data-testid="open-free-trial-hub-btn"
-                  onClick={onOpenFreeTrialHub}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-900 shadow-2xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
-                >
-                  <Gift className="h-4 w-4 text-amber-500" />
-                  <span>{isAr ? 'استعرض تجربة المتدرب المجانية' : 'Preview Free Member Experience'}</span>
-                </button>
-              )}
+                <>
+                  <button
+                    type="button"
+                    data-testid="open-free-trial-hub-btn"
+                    onClick={onOpenFreeTrialHub}
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-900 shadow-2xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+                  >
+                    <Gift className="h-4 w-4 text-amber-500" />
+                    <span>{isAr ? 'جرب المنصة مجاناً' : 'Try Free'}</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => document.getElementById('free-calorie-calculator')?.scrollIntoView({ behavior: 'smooth' })}
-                className="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-bold text-slate-600 transition hover:text-amber-600 dark:text-slate-300 sm:ps-2"
-              >
-                <Calculator className="h-4 w-4 text-amber-500" />
-                <span>{isAr ? 'جرب حاسبة السعرات التفاعلية ←' : 'Try Interactive Calorie Planner →'}</span>
-              </button>
+                  <button
+                    type="button"
+                    data-testid="hero-pair-smartwatch-btn"
+                    onClick={() => {
+                      try {
+                        window.sessionStorage.setItem('titanfit.freeTrialInitialTab', 'WEARABLE');
+                      } catch {}
+                      onOpenFreeTrialHub();
+                    }}
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-3.5 text-sm font-black text-emerald-800 transition hover:bg-emerald-500/20 dark:text-emerald-300"
+                  >
+                    <HeartPulse className="h-4 w-4 text-emerald-500" />
+                    <span>{isAr ? '⌚ اربط ساعتك الذكية' : '⌚ Pair Smartwatch'}</span>
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Verified Platform Architecture Trust Metrics */}
@@ -502,80 +510,40 @@ export function PublicCoachingStorefrontView({
         </div>
       </section>
 
-      {/* 3. INTERACTIVE CALORIE CALCULATOR PREVIEW */}
-      <CalorieAndMealPlanner onOpenFreeTrialHub={onOpenFreeTrialHub} />
-
-      <div>
-        {/* B2B SaaS Direct Sales & Onboarding Callout */}
-        <motion.div
-          whileHover={{ y: -4 }}
-          transition={{ duration: 0.25 }}
-          className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-white to-emerald-500/5 p-6 shadow-2xs dark:border-amber-500/30 dark:bg-slate-900/90 sm:p-8"
-        >
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-white px-3.5 py-1 text-xs font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200">
-              <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
-              {isAr ? 'لأصحاب الجيمات والمدربين (B2B SaaS White-Label)' : 'FOR GYM OWNERS & ONLINE COACHES'}
-            </span>
-            <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-black text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              {isAr ? 'متاح للتفعيل الفوري' : 'Live & Ready'}
-            </span>
-          </div>
-
-          <h3 className="mt-3 text-xl font-black text-slate-900 dark:text-white sm:text-2xl">
-            {isAr
-              ? 'جاهز لتحويل جيمك إلى منظومة احترافية باسمك وشعارك؟'
-              : 'Ready to Launch Your Own Branded Gym Operating System?'}
-          </h3>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
-            {isAr
-              ? 'احصل على لوحة تحكم متكاملة + تطبيق المتدرب PWA + بوابات QR دوارة + كاشير ضريبي + مساعد AI — مفعّلة فوراً عبر إنستاباي أو فودافون كاش مع عزل كامل لبيانات ناديك.'
-              : 'Get your full Gym Owner Dashboard, White-Label Member PWA, HMAC QR turnstiles, 14% VAT cashier, and Pro AI Coach — activated immediately via InstaPay or Vodafone Cash.'}
-          </p>
-
-          {/* Official WhatsApp Sales Box (01002169889) */}
-          <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-950">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#25D366] text-white shadow-xs">
-                  <MessageSquare className="h-5 w-5 fill-white" />
-                </div>
-                <div>
-                  <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    {isAr ? 'تواصل مباشرة مع مبيعات TitanFit وتفعيل الباقات' : 'Direct TitanFit SaaS Sales & Onboarding'}
-                  </p>
-                  <p className="font-mono text-sm font-black text-slate-900 dark:text-white" dir="ltr">
-                    01002169889
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => document.getElementById('saas-pricing-section')?.scrollIntoView({ behavior: 'smooth' })}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2.5 text-xs font-black text-slate-950 shadow-xs transition hover:bg-amber-400"
-                >
-                  <Zap className="h-3.5 w-3.5" />
-                  <span>{isAr ? 'اختر الباقة واشترك' : 'View Plans'}</span>
-                </button>
-                <a
-                  href="https://wa.me/201002169889?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%AA%D9%81%D8%B9%D9%8A%D9%84%20%D9%85%D9%86%D8%B5%D8%A9%20TitanFit%20%D9%84%D9%84%D8%AC%D9%8A%D9%85%20%D8%A7%D9%84%D8%AE%D8%A7%D8%B5%20%D8%A8%D9%8A"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-xs font-black text-white shadow-xs transition hover:bg-[#20bd5a]"
-                >
-                  <MessageSquare className="h-4 w-4 fill-white" />
-                  <span>{isAr ? 'واتساب المبيعات' : 'Sales WhatsApp'}</span>
-                </a>
-              </div>
+      {/* 3. COLLAPSIBLE CALORIE CALCULATOR (KEEPS HOME PAGE SUPER CLEAN) */}
+      <div id="free-calorie-calculator" className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              <Calculator className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-black text-slate-900 dark:text-white sm:text-base">
+                {isAr ? 'حاسبة السعرات والوجبات المجانية' : 'Free Calorie & Macro Calculator'}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {isAr ? 'احسب احتياجك اليومي من السعرات والماكروز في ثوانٍ' : 'Calculate your daily calories & macros in seconds'}
+              </p>
             </div>
           </div>
-        </motion.div>
+          <button
+            type="button"
+            onClick={() => setShowCalorieCalc((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-black text-white transition hover:bg-slate-800 dark:bg-amber-500 dark:text-slate-950"
+          >
+            <span>{showCalorieCalc ? (isAr ? 'إخفاء الحاسبة' : 'Hide Calculator') : isAr ? 'افتح الحاسبة الآن' : 'Open Calculator'}</span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${showCalorieCalc ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+
+        {showCalorieCalc && (
+          <div className="mt-6 border-t border-slate-100 pt-6 dark:border-slate-800">
+            <CalorieAndMealPlanner onOpenFreeTrialHub={onOpenFreeTrialHub} />
+          </div>
+        )}
       </div>
 
-      {/* 9. B2B SAAS SUBSCRIPTION PLANS FOR GYM OWNERS & FITNESS CLUBS */}
+      {/* 4. B2B SAAS SUBSCRIPTION PLANS FOR GYM OWNERS & FITNESS CLUBS */}
       <section id="saas-pricing-section" className="scroll-mt-24">
         <div id="gym-saas-plans" className="relative space-y-8 overflow-hidden rounded-3xl border border-amber-500/40 bg-gradient-to-br from-amber-500/10 via-slate-900/95 to-slate-950 p-6 sm:p-10 text-white shadow-2xl">
         <div className="absolute -top-24 -end-24 h-72 w-72 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
@@ -748,7 +716,7 @@ export function PublicCoachingStorefrontView({
                   </div>
 
                   <div className="space-y-2 pt-2 border-t border-slate-800">
-                    {(isAr ? plan.highlightsAr : plan.highlightsEn).map((h, i) => (
+                    {(isAr ? plan.highlightsAr : plan.highlightsEn).slice(0, 4).map((h, i) => (
                       <div key={i} className="flex items-start gap-2 text-xs leading-relaxed text-slate-300">
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
                         <span>{h}</span>
