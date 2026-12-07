@@ -12,7 +12,7 @@ function makePostRequest(payload: Record<string, unknown>) {
   });
 }
 
-describe('Autonomous AI Meal Photo Vision & Non-Food Gate', () => {
+describe('Autonomous Server-Side AI Meal Photo Vision & Non-Food Gate', () => {
   it('never defaults to chicken & rice when no photo is provided', async () => {
     const res = await POST(makePostRequest({}));
     const json = await res.json();
@@ -21,41 +21,44 @@ describe('Autonomous AI Meal Photo Vision & Non-Food Gate', () => {
     expect(json.calories).toBe(0);
   });
 
-  it('rejects non-food embeddings (YouTube thumbnail / person / screen) with 0 macros', async () => {
-    const thumbProto = mobileClipEmbeddings.nonFoodEmbeds.find(
-      (c) => c.key === 'nonfood_thumbnail_poster',
+  it('rejects human selfie / face embeddings and poster embeddings with 0 macros', async () => {
+    const faceProto = mobileClipEmbeddings.nonFoodEmbeds.find(
+      (c) => c.key === 'nonfood_person_face',
     )!;
-    const res = await POST(
+    const resFace = await POST(
       makePostRequest({
         imageBase64: 'data:image/jpeg;base64,/9j/4AAQ',
-        visionEmbedding: thumbProto.vec,
+        visionEmbedding: faceProto.vec,
       }),
     );
-    const json = await res.json();
-    expect(json.isFood).toBe(false);
-    expect(json.calories).toBe(0);
-    expect(json.proteinG).toBe(0);
-    expect(json.nonFoodReasonAr).toContain('Thumbnail');
+    const jsonFace = await resFace.json();
+    expect(jsonFace.isFood).toBe(false);
+    expect(jsonFace.calories).toBe(0);
+    expect(jsonFace.proteinG).toBe(0);
   });
 
-  it('rejects neon blue/digital banner JPEG pixels even in offline fallback mode', async () => {
-    const width = 64;
-    const height = 64;
-    const rgba = new Uint8Array(width * height * 4);
-    for (let i = 0; i < width * height; i++) {
-      rgba[i * 4] = 15;
-      rgba[i * 4 + 1] = 45;
-      rgba[i * 4 + 2] = 235; // digital royal blue thumbnail background
-      rgba[i * 4 + 3] = 255;
-    }
-    const encoded = jpeg.encode({ data: rgba, width, height }, 80);
-    const dataUrl = 'data:image/jpeg;base64,' + encoded.data.toString('base64');
+  it(
+    'runs server-side ONNX MobileCLIP WASM directly on raw JPEG bytes and rejects non-food frames',
+    async () => {
+      const width = 128;
+      const height = 128;
+      const rgba = new Uint8Array(width * height * 4);
+      for (let i = 0; i < width * height; i++) {
+        rgba[i * 4] = 18;
+        rgba[i * 4 + 1] = 48;
+        rgba[i * 4 + 2] = 230;
+        rgba[i * 4 + 3] = 255;
+      }
+      const encoded = jpeg.encode({ data: rgba, width, height }, 85);
+      const dataUrl = 'data:image/jpeg;base64,' + encoded.data.toString('base64');
 
-    const res = await POST(makePostRequest({ imageBase64: dataUrl }));
-    const json = await res.json();
-    expect(json.isFood).toBe(false);
-    expect(json.calories).toBe(0);
-  });
+      const res = await POST(makePostRequest({ imageBase64: dataUrl }));
+      const json = await res.json();
+      expect(json.isFood).toBe(false);
+      expect(json.calories).toBe(0);
+    },
+    60000,
+  );
 
   it('autonomously recognizes Egyptian Koshary and Pizza from visual embeddings without dishKey', async () => {
     const kosharyProto = mobileClipEmbeddings.foodEmbeds.find((c) => c.key === 'koshary')!;

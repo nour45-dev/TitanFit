@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
     'prisma',
     '@gymos/database',
     'jpeg-js',
+    'onnxruntime-web',
   ],
   poweredByHeader: false,
   async headers() {

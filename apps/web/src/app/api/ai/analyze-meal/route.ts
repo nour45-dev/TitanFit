@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import jpeg from 'jpeg-js';
 import mobileClipEmbeddings from './mobileclip-embeddings.json';
+import {
+  computeServerMealVisionEmbedding,
+  getServerClipVisionSession,
+} from '../../../../lib/server-meal-vision';
 
 export interface DishReference {
   key: string;
@@ -450,136 +453,6 @@ function buildCoachingAdvice(params: {
   return { goalMatchScore, verdictAr, coachTipsAr };
 }
 
-/**
- * Server-side JPEG pixel gate used ONLY when neither Cloud Vision API keys nor
- * browser MobileCLIP embeddings are present (e.g. direct API call or offline network).
- * Rejects screenshots, slides, neon banners, and non-food UI frames.
- */
-function inspectFallbackJpegPixels(base64Payload: string): {
-  isFood: boolean;
-  nonFoodReasonAr?: string;
-  inferredDishKey: string;
-} {
-  try {
-    const cleanB64 = base64Payload.includes(',') ? base64Payload.split(',')[1]! : base64Payload;
-    const buf = Buffer.from(cleanB64, 'base64');
-    // Check JPEG SOI marker 0xFFD8
-    if (buf.length < 64 || buf[0] !== 0xff || buf[1] !== 0xd8) {
-      return {
-        isFood: false,
-        nonFoodReasonAr:
-          'تعذر التحقق البصري من محتوى الصورة كطبق طعام واضح. يرجى فتح الكاميرا وتوجيهها مباشرة نحو وجبتك.',
-        inferredDishKey: 'grilled_chicken_rice',
-      };
-    }
-
-    const decoded = jpeg.decode(buf, { useTArray: true, maxResolutionInMP: 12 });
-    const { width, height, data } = decoded;
-    const step = Math.max(1, Math.floor((width * height) / 4000));
-
-    let total = 0;
-    let neonBlueCyanPurple = 0;
-    let pureUiFlat = 0;
-    let warmOrganicFood = 0;
-    let freshGreen = 0;
-    let goldenBrown = 0;
-    let brightWhiteDairy = 0;
-    let tomatoRed = 0;
-
-    for (let idx = 0; idx < width * height; idx += step) {
-      const i = idx * 4;
-      const r = data[i]!;
-      const g = data[i + 1]!;
-      const b = data[i + 2]!;
-      total++;
-
-      // Digital screen / neon blue, cyan, purple graphic backgrounds (rare in real edible food!)
-      if ((b > 150 && b > r + 45) || (b > 130 && r > 120 && g < 70)) {
-        neonBlueCyanPurple++;
-      }
-
-      // Check neighbor flatness (UI screenshots, slides, documents have huge identical RGB runs)
-      if (idx + 1 < width * height) {
-        const dr = Math.abs(r - data[i + 4]!);
-        const dg = Math.abs(g - data[i + 5]!);
-        const db = Math.abs(b - data[i + 6]!);
-        if (dr <= 2 && dg <= 2 && db <= 2) {
-          pureUiFlat++;
-        }
-      }
-
-      // Organic food hues: golden/brown/roasted/sauce/greens
-      if (r > 105 && g > 65 && b < r - 25 && r >= g) {
-        warmOrganicFood++;
-        if (r > 140 && g > 95 && b < 90) goldenBrown++;
-        if (r > 165 && g < 85 && b < 80) tomatoRed++;
-      }
-      if (g > 95 && g > r + 12 && g > b + 15) {
-        freshGreen++;
-        warmOrganicFood++;
-      }
-      if (r > 205 && g > 200 && b > 185 && Math.abs(r - b) < 28) {
-        brightWhiteDairy++;
-      }
-    }
-
-    if (total === 0) {
-      return {
-        isFood: false,
-        nonFoodReasonAr: 'الصورة فارغة أو غير صالحة للتحليل الغذائي.',
-        inferredDishKey: 'grilled_chicken_rice',
-      };
-    }
-
-    const neonPct = neonBlueCyanPurple / total;
-    const flatPct = pureUiFlat / total;
-    const organicPct = warmOrganicFood / total;
-
-    if (neonPct > 0.11) {
-      return {
-        isFood: false,
-        nonFoodReasonAr:
-          'يبدو أن الصورة تحتوي على شاشة رقمية أو تصميم جرافيك/غلاف فيديو وليست طبق طعام حقيقي.',
-        inferredDishKey: 'grilled_chicken_rice',
-      };
-    }
-
-    if (flatPct > 0.62 && organicPct < 0.18) {
-      return {
-        isFood: false,
-        nonFoodReasonAr:
-          'يبدو أن الصورة لقطة شاشة (Screenshot) أو مستند نصي أو خلفية صماء وليست وجبة طعام.',
-        inferredDishKey: 'grilled_chicken_rice',
-      };
-    }
-
-    if (organicPct < 0.08) {
-      return {
-        isFood: false,
-        nonFoodReasonAr:
-          'لم نكتشف ملامح طبق طعام واضح في هذه الصورة. وجّه الكاميرا مباشرة نحو الوجبة في إضاءة جيدة.',
-        inferredDishKey: 'grilled_chicken_rice',
-      };
-    }
-
-    // Coarse color-ratio dish fallback if offline
-    let inferredDishKey = 'grilled_chicken_rice';
-    if (freshGreen / total > 0.24) inferredDishKey = 'fresh_green_salad';
-    else if (tomatoRed / total > 0.14 && goldenBrown / total > 0.15) inferredDishKey = 'pizza_slices';
-    else if (brightWhiteDairy / total > 0.35 && freshGreen / total > 0.05)
-      inferredDishKey = 'cottage_cheese_eggs';
-    else if (goldenBrown / total > 0.32) inferredDishKey = 'beef_burger_fries';
-
-    return { isFood: true, inferredDishKey };
-  } catch {
-    return {
-      isFood: false,
-      nonFoodReasonAr: 'تعذر قراءة بيانات الصورة، يرجى التقاط صورة واضحة للوجبة بالكاميرا.',
-      inferredDishKey: 'grilled_chicken_rice',
-    };
-  }
-}
-
 function makeNonFoodResponse(
   reasonAr: string,
   engine: string,
@@ -607,6 +480,12 @@ function makeNonFoodResponse(
     coachTipsAr: [],
     dailyTargets,
   });
+}
+
+export async function GET() {
+  // Non-blocking warmup endpoint for server-side MobileCLIP ONNX session
+  void getServerClipVisionSession().catch(() => {});
+  return NextResponse.json({ success: true, engine: 'SERVER_MOBILECLIP_ONNX_WASM' });
 }
 
 export async function POST(req: NextRequest) {
@@ -852,7 +731,7 @@ Return STRICT JSON ONLY:
     }
 
     // =========================================================================
-    // TIER 2: MobileCLIP-S0 Zero-Shot Neural Vision Classification (Zero API Key!)
+    // TIER 2: Server-Side MobileCLIP-S0 Neural Vision (ONNX WASM — Zero API Key & Zero Client Download!)
     // =========================================================================
     let detectedDish: DishReference | undefined;
     let secondaryComponentAr: string | null = null;
@@ -862,19 +741,26 @@ Return STRICT JSON ONLY:
     let confidencePct = 91;
     let activeEngine = 'MOBILECLIP_NEURAL_VISION';
 
-    if (visionEmbedding && visionEmbedding.length >= 256) {
+    const resolvedEmbedding =
+      visionEmbedding && visionEmbedding.length >= 256
+        ? visionEmbedding
+        : imageBase64
+          ? await computeServerMealVisionEmbedding(imageBase64)
+          : null;
+
+    if (resolvedEmbedding && resolvedEmbedding.length >= 256) {
       const nonFoodScores = mobileClipEmbeddings.nonFoodEmbeds
         .map((c) => ({
           key: c.key,
           reasonAr: c.reasonAr,
-          score: dotProduct(visionEmbedding, c.vec),
+          score: dotProduct(resolvedEmbedding, c.vec),
         }))
         .sort((a, b) => b.score - a.score);
 
       const foodScores = mobileClipEmbeddings.foodEmbeds
         .map((c) => ({
           key: c.key,
-          score: dotProduct(visionEmbedding, c.vec),
+          score: dotProduct(resolvedEmbedding, c.vec),
         }))
         .sort((a, b) => b.score - a.score);
 
@@ -882,7 +768,7 @@ Return STRICT JSON ONLY:
       const topFood = foodScores[0]!;
       const secondFood = foodScores[1];
 
-      // Strict Non-Food Gate: reject thumbnails, faces, screens, text slides, rooms, objects
+      // Strict Non-Food Gate: reject selfies, faces, thumbnails, screens, text slides, rooms, objects
       if (topNonFood.score >= topFood.score - 0.008 || topFood.score < 0.13) {
         return makeNonFoodResponse(
           topNonFood.reasonAr,
@@ -909,7 +795,7 @@ Return STRICT JSON ONLY:
         const cookScores = mobileClipEmbeddings.cookEmbeds
           .map((c) => ({
             key: c.key as 'GRILLED_LIGHT' | 'HOMESTYLE' | 'FRIED_RICH',
-            score: dotProduct(visionEmbedding, c.vec),
+            score: dotProduct(resolvedEmbedding, c.vec),
           }))
           .sort((a, b) => b.score - a.score);
         if (cookScores[0]) {
@@ -923,7 +809,7 @@ Return STRICT JSON ONLY:
           .map((p) => ({
             key: p.key,
             factor: p.factor,
-            score: dotProduct(visionEmbedding, p.vec),
+            score: dotProduct(resolvedEmbedding, p.vec),
           }))
           .sort((a, b) => b.score - a.score);
         if (portionScores[0]) {
@@ -938,30 +824,12 @@ Return STRICT JSON ONLY:
       detectedDish = CULINARY_DB.find((d) => d.key === explicitDishKey) || CULINARY_DB[0]!;
       activeEngine = 'USDA_EGYPTIAN_PRECISION_V3';
     } else {
-      // =========================================================================
-      // TIER 3: Offline / Direct-API Server JPEG Pixel Gate Fallback
-      // =========================================================================
-      const normHint = normalizeText(mealHint);
-      const hintMatched = normHint
-        ? CULINARY_DB.find((d) => d.keywords.some((kw) => normHint.includes(normalizeText(kw))))
-        : undefined;
-
-      const pixelCheck = inspectFallbackJpegPixels(imageBase64);
-      if (!pixelCheck.isFood) {
-        return makeNonFoodResponse(
-          pixelCheck.nonFoodReasonAr ||
-            'هذه الصورة لا تبدو كوجبة طعام واضحة. يرجى تصوير الطبق مباشرة بالكاميرا.',
-          'PIXEL_VISION_GATE',
-          dailyTargets,
-        );
-      }
-
-      detectedDish =
-        hintMatched ||
-        CULINARY_DB.find((d) => d.key === pixelCheck.inferredDishKey) ||
-        CULINARY_DB[0]!;
-      activeEngine = 'USDA_PIXEL_VISION_FALLBACK';
-      confidencePct = 86;
+      // Never guess or invent a default meal when visual recognition could not verify food!
+      return makeNonFoodResponse(
+        'لم نتمكن من التحقق من وجود طبق طعام واضح في هذه الصورة. يرجى توجيه الكاميرا نحو وجبتك في إضاءة واضحة وإعادة التصوير.',
+        'STRICT_VISION_GATE',
+        dailyTargets,
+      );
     }
 
     // Optional user note refinement ONLY after image passed the visual food gate
